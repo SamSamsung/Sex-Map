@@ -954,7 +954,7 @@ label img {
         border-radius: 24px 24px 0 0 !important;
         
         /* Gestion de la barre noire iPhone (Safe Area) */
-        padding-bottom: calc(30px + env(safe-area-inset-bottom)) !important;
+        padding: 30px 25px; /* Plus d'espace interne */
     }
 
     /* Quand le popup est actif, il remonte */
