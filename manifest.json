@@ -1,6 +1,6 @@
 {
   "name": "Sex Map",
-  "short_name": "Map",
+  "short_name": "Sex Map",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",
