@@ -585,22 +585,16 @@ label img {
 
 /* --- Contenu #login-popup (Formulaire) --- */
 #login-popup {
-    /* Positionnement Central (Ordi) */
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    
-    /* Apparence Carte */
-    background-color: #ffffff;
-    width: 90%;
-    max-width: 400px; /* Pas trop large sur ordi */
-    padding: 30px;
-    border-radius: 20px; /* Arrondi partout */
-    box-shadow: 0 10px 25px rgba(0,0,0,0.2); /* Belle ombre portée */
     text-align: center;
-    z-index: 1003;
+    padding: 30px 25px; /* Plus d'espace interne */
+    width: 100% !important;
+    box-sizing: border-box; /* Empêche le padding de dépasser la largeur */
+    
+    /* Fond blanc pur avec coins très arrondis en haut */
+    background-color: #ffffff;
+    border-radius: 24px 24px 24px 24px !important;
 }
+
 #login-popup h2 {
     margin-top: 0;
     font-size: 24px;
@@ -937,24 +931,7 @@ label img {
     }
     /* Transformation du Login en "Bottom Sheet" (Volet du bas) */
     #login-popup {
-        /* On annule le centrage vertical de l'ordi */
-        top: auto !important;
-        left: 0 !important;
-        bottom: 0 !important;
-        
-        /* On prend toute la largeur */
-        width: 100% !important;
-        max-width: 100% !important;
-        
-        /* Animation d'entrée (glisse du bas vers le haut) */
-        transform: translateY(100%); 
-        transition: transform 0.3s ease-out;
-        
-        /* Arrondi SEULEMENT en haut */
         border-radius: 24px 24px 0 0 !important;
-        
-        /* Gestion de la barre noire iPhone (Safe Area) */
-        padding: 30px 25px; /* Plus d'espace interne */
     }
 
     /* Quand le popup est actif, il remonte */
