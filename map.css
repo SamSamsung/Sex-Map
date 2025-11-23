@@ -1,0 +1,1152 @@
+/* ================================================= */
+/* == CSS DE BASE (Global) == */
+/* ================================================= */
+html, body {
+    margin: 0;
+    padding: 0;
+    background-color: #f0f2f5;
+    overflow: hidden;
+    position: fixed;
+    width: 100%;
+    height: 100%;
+}
+
+#map { 
+    height: 100vh;
+    width: 100%;
+    position: relative;
+}
+
+#map[disabled] {
+    pointer-events: none;
+    opacity: 0.3;
+    filter: grayscale(100%);
+}
+
+/* ================================================= */
+/* == STYLES DE L'UI PRINCIPALE (Boutons, Marqueurs) == */
+/* ================================================= */
+
+/* --- Conteneur UI (en bas à gauche) --- */
+#ui-container {
+    position: absolute;
+    bottom: 15px; 
+    left: 15px;
+    z-index: 1001; /* Reste au-dessus des contrôles Leaflet */
+    display: flex;
+    flex-direction: column; 
+    background-color: rgba(255, 255, 255, 0); 
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px); 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    gap: 15px; 
+    padding: 15px;
+    border-radius: 16px; 
+}
+
+/* Boutons dans le conteneur UI */
+#ui-container button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;     
+    justify-content: center; 
+    padding: 16px 20px; 
+    min-width: 110px;   
+    background-color: white; 
+    border: none;
+    cursor: pointer;
+    border-radius: 10px; 
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    transition: all 0.2s ease;
+    position: relative; /* Pour le badge */
+}
+#ui-container button:hover {
+    background-color: #f9f9f9;
+    transform: translateY(-2px);
+}
+#ui-container button img {
+    width: 24px;  
+    height: 24px;
+    margin-right: 0;   
+    margin-bottom: 8px;
+    opacity: 0.7;
+}
+#ui-container button span {
+    font-size: 13px; 
+    font-weight: 500;
+    color: #333;
+}
+#friends-button[style*="display: none"],
+#logout-button[style*="display: none"] {
+    display: none !important;
+}
+
+/* --- Badge de notification (sur bouton Amis) --- */
+.notification-badge {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    background-color: #EA4335;
+    color: white;
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    display: none; 
+}
+
+/* --- Marqueurs de Profil (sur la carte) --- */
+.profile-marker-container {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(45deg, #4285F4, #9b59b6);
+    padding: 3px;
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.profile-marker-image {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.profile-marker {
+    border: none !important;
+    background: transparent !important;
+}
+
+/* ================================================= */
+/* == STYLES DES POPUPS LEAFLET (Sur la carte) == */
+/* ================================================= */
+
+/* --- Conteneur du popup Leaflet --- */
+.leaflet-popup-content-wrapper {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    background-color: rgba(255, 255, 255, 0.85);
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 0;
+}
+.leaflet-popup-content {
+    width: 300px !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 14px 18px;
+    margin: 0 !important;
+}
+.leaflet-popup-tip-container {
+    display: none;
+}
+.leaflet-popup-content p {
+    margin: 0;
+}
+
+/* --- Contenu des popups Leaflet (Titres & Boîtes de données) --- */
+/* --- Contenu des popups Leaflet (Titres & Boîtes de données) --- */
+.leaflet-popup-content .header_popup {
+    font-size: 11px;
+    font-weight: 600;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 16px; 
+    margin-bottom: 4px;
+    text-align: center; /* <-- CORRECTION : On recentre les titres */
+}
+.leaflet-popup-content .header_popup:first-child {
+    margin-top: 0;
+}
+/* On centre aussi le texte des boîtes de données (comme "Admin", "11/06/2025") */
+.leaflet-popup-content .header_popup + p {
+    font-size: 15px;
+    color: #111;
+    font-weight: 500;
+    text-align: center; /* <-- CORRECTION : On recentre le contenu */
+}
+.leaflet-popup-content .popup-images {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr); 
+    
+    /* C'est la correction : on met un 'gap' plus grand */
+    gap: 8px; /* <-- J'ai augmenté l'espace (5px -> 8px) */
+    
+    /* On centre la grille */
+    justify-items: center; 
+    
+    margin-top: 10px; /* Un peu plus d'espace */
+    margin-bottom: 10px;
+    padding: 0;
+    list-style: none;
+}
+
+/* --- NOUVEAU : Taille des images de position (dans popup Leaflet) --- */
+.leaflet-popup-content .popup-images img {
+    width: 50px;
+    height: 50px; 
+    object-fit: cover; 
+    border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.leaflet-popup-content .header_popup:last-child {
+    border-top: 1px solid #eee;
+    padding-top: 15px;
+    margin-top: 15px;
+}
+.leaflet-popup-content p.popup-data-box {
+    background-color: rgba(245, 245, 247, 0.7); 
+    padding: 10px 14px;
+    margin-top: 5px;
+    margin-bottom: 0; 
+    border-radius: 8px;
+    font-size: 15px; 
+    font-style: normal;
+    font-weight: 500;   
+    color: #111;
+    line-height: 1.4;
+    border: 1px solid rgba(255, 255, 255, 0.4); 
+    word-break: break-word; 
+}
+.leaflet-popup-content p.popup-data-box:empty {
+    display: none; 
+}
+
+/* --- Boutons d'action (dans popups Leaflet) --- */
+.popup-actions-container {
+    display: flex;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-top: 10px;
+}
+.popup-action-button {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background-color: #f0f0f0;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    transition: all 0.2s ease;
+}
+.popup-action-button:hover {
+    background-color: #e0e0e0;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+.popup-action-button img {
+    width: 20px;
+    height: 20px;
+    opacity: 0.7;
+    filter: invert(0.2);
+}
+.popup-action-button[title="Modifier"]:hover {
+    background-color: #cceeff;
+}
+.popup-action-button[title="Supprimer"]:hover {
+    background-color: #ffcccc;
+}
+.popup-action-button[title="Ajouter un commentaire"]:hover {
+    background-color: #ccffcc;
+}
+
+/* --- Bouton Suppr. Commentaire (Admin) --- */
+.comment-delete-button {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    background-color: #f0f0f0;
+    border: 1px solid #ccc;
+    border-radius: 50%;
+    color: #888;
+    font-size: 16px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.comment-delete-button:hover {
+    background-color: #EA4335;
+    color: white;
+    border-color: #d00;
+    transform: scale(1.1);
+}
+
+/* ================================================= */
+/* == STYLES DES POPUPS (Formulaires pleine page) == */
+/* ================================================= */
+
+/* --- Système de Popup Unifié (Base) --- */
+#overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, .5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease-in-out;
+    z-index: 1002; 
+}
+#overlay.show {
+    opacity: 1;
+    pointer-events: all;
+}
+.pop_up {
+    /* Apparence */
+    background-color: white;
+    border: 1px solid black;
+    border-radius: 10px;
+    
+    /* Taille */
+    width: 90%;
+    max-width: 500px;
+    height: auto;
+    max-height: 80vh;
+    overflow-y: auto;
+    z-index: 1003; 
+    
+    /* Position Desktop */
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    
+    /* État caché (Desktop) */
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.95);
+    pointer-events: none;
+    
+    transition: opacity 200ms ease-in-out, transform 200ms ease-in-out;
+
+    /* CORRECTION : Centrage par défaut pour #informations, #comments, #login-popup */
+    text-align: center;
+}
+.pop_up.active {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    pointer-events: all;
+}
+/* CORRECTION : Alignement gauche pour les popups "modernes" */
+#friends-popup,
+#profile-popup {
+    text-align: left;
+    padding: 20px; /* <-- AJOUTE CETTE LIGNE (le "pudding") */
+    box-sizing: border-box; /* <-- AJOUTE CELLE-CI (pour que le padding ne casse pas la largeur) */
+}
+
+#friends-popup h2, #friends-popup h3,
+#profile-popup h2, #profile-popup h3 {
+    text-align: center;
+}
+
+/* --- Bouton "X" (dans les popups) --- */
+.close-popup-button {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 10;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    background-color: #f0f0f0;
+    border: none;
+    border-radius: 50%;
+    color: #888;
+    font-size: 24px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.close-popup-button:hover {
+    background-color: #EA4335;
+    color: white;
+    transform: scale(1.1);
+}
+
+/* --- Boutons de formulaire (Verif/Popup) --- */
+.verif_button {
+    flex: 1; /* Les boutons prennent chacun 50% de la largeur */
+    border-radius: 12px;
+    border: none;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.verif_button:hover {
+    transform: translateY(-1px);
+    filter: brightness(0.95);
+}
+.verif_button:active {
+    transform: scale(0.96);
+}
+
+/* Couleurs */
+.verif_button[style*="lightblue"] {
+    background-color: #4285F4 !important; 
+    color: white !important;
+}
+.verif_button[style*="lightgreen"] {
+    background-color: #34A853 !important; 
+    color: white !important;
+}
+.verif_button[style*="red"] {
+    background-color: #F2F2F7 !important; /* Gris clair iOS */
+    color: #FF3B30 !important; /* Rouge iOS */
+}
+.verif_button[style*="#ccc"] {
+    background-color: #F2F2F7 !important; /* Gris clair iOS */
+    color: #000 !important;
+}
+.popup-button{
+    padding: 10px 10px;
+    margin: 5px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+/* --- Contenu #informations (Formulaire Multi-étapes) --- */
+.header_popup {
+    font-weight: bold;
+}
+#informations .form-page {
+    display: none;
+}
+#informations .form-page.active-page {
+    display: block;
+}
+.form-navigation {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 25px; /* Espace au-dessus des boutons */
+    border-top: 1px solid #eee; /* Petite ligne de séparation */
+    padding-top: 20px; /* Espace entre la ligne et les boutons */
+    padding-bottom: 10px;
+    gap: 15px; /*C'est ça qui décolle les boutons l'un de l'autre */
+}
+#informations .form-page .header_popup:first-child {
+    margin-top: 15px; 
+}
+/* Checkboxes (Positions) */
+li {
+    display: inline-block;
+}
+input[type="checkbox"][class^="cb"] {
+    display: none;
+}
+label {
+    border: 1px solid #fff;
+    padding: 10px;
+    display: block;
+    position: relative;
+    margin: 10px;
+    cursor: pointer;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+label::before {
+    background-color: white;
+    color: white;
+    content: " ";
+    display: block;
+    border-radius: 50%;
+    border: 1px solid grey;
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    width: 25px;
+    height: 25px;
+    text-align: center;
+    line-height: 28px;
+    transition-duration: 0.4s;
+    transform: scale(0);
+}
+label img {
+    height: 51px;
+    width: 51px;
+    transition-duration: 0.2s;
+    transform-origin: 50% 50%;
+}
+:checked+label {
+    border-color: #ddd;
+}
+:checked+label::before {
+    content: "✓";
+    background-color: green;
+    transform: scale(1);
+}
+:checked+label img {
+    transform: scale(0.9);
+    box-shadow: 0 0 5px #333;
+    z-index: -1;
+}
+/* Emoji Rating (Note) */
+.emoji-rating {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 10px 0;
+    max-width: 100%;
+}
+.emoji-rating input[type="radio"] {
+    display: none;
+}
+.emoji-rating label {
+    display: block;
+    font-size: 28px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    text-align: center;
+    border-radius: 50%;
+}
+.emoji-rating label:hover {
+    transform: scale(1.15);
+}
+.emoji-rating input[type="radio"]:checked + label {
+    transform: scale(1.25);
+    filter: drop-shadow(0 0 2px gold);
+    background-color: rgba(255, 215, 0, 0.2);
+}
+.emoji-rating label:last-child {
+    font-size: 24px;
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+}
+.selected-rating {
+    font-size: 14px;
+    color: #666;
+    margin-top: 10px;
+}
+#note-box-stacked {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+.note-emoji-stacked {
+    font-size: 40px;
+    line-height: 1;
+}
+.note-number-stacked {
+    font-size: 15px;
+    font-weight: 600;
+    color: #555;
+    margin-top: 5px;
+    background-color: rgba(0,0,0,0.05);
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+/* --- Contenu #comments (Formulaire) --- */
+#comment_box{
+    width: 90%;
+    max-width: 500px;
+    min-width: 200px;
+    box-sizing: border-box;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    resize: vertical;
+    font-size: 14px;
+}
+
+/* --- Contenu #login-popup (Formulaire) --- */
+#login-popup {
+    /* Positionnement Central (Ordi) */
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    
+    /* Apparence Carte */
+    background-color: #ffffff;
+    width: 90%;
+    max-width: 400px; /* Pas trop large sur ordi */
+    padding: 30px;
+    border-radius: 20px; /* Arrondi partout */
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2); /* Belle ombre portée */
+    text-align: center;
+    z-index: 1003;
+}
+#login-popup h2 {
+    margin-top: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: #111;
+    margin-bottom: 10px;
+}
+
+#login-popup p {
+    font-size: 15px;
+    color: #666;
+    line-height: 1.5;
+    margin-bottom: 30px;
+}
+
+/* --- Contenu #friends-popup (Formulaire) --- */
+.friend-section {
+    margin-top: 20px;
+}
+.friend-section:first-of-type {
+    margin-top: 0;
+}
+.search-bar {
+    display: flex;
+    margin-bottom: 10px;
+}
+#user-search-input {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px 0 0 4px;
+    font-size: 1rem;
+}
+#user-search-button {
+    padding: 8px 12px;
+    border: none;
+    background-color: #4285F4;
+    color: white;
+    cursor: pointer;
+    border-radius: 0 4px 4px 0;
+}
+#pending-friends-list,
+#user-search-results,
+#current-friends-list {
+    max-height: 150px;
+    overflow-y: auto;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 8px;
+    background: #f9f9f9;
+}
+.friend-item,
+.pending-item,
+.user-result {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 8px;
+    margin-bottom: 5px;
+    background-color: #fff;
+    border: 1px solid #eee;
+    border-radius: 4px;
+}
+.friend-item:last-child,
+.pending-item:last-child,
+.user-result:last-child {
+    margin-bottom: 0;
+}
+.friend-item span,
+.pending-item span,
+.user-result span {
+    margin-right: 0;
+    font-size: 1rem;
+    font-weight: bold;
+    color: #333;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.pending-item div {
+    display: flex;
+    flex-shrink: 0;
+}
+.friend-item button,
+.pending-item button,
+.user-result button {
+    padding: 4px 8px;
+    font-size: 12px;
+    cursor: pointer;
+    border: none;
+    border-radius: 4px;
+    color: white;
+    margin-left: 5px;
+}
+.pending-item button.accept,
+.user-result button {
+    background-color: #34A853;
+}
+.pending-item button.decline,
+.friend-item button {
+    background-color: #EA4335;
+}
+.user-result button[disabled] {
+    background-color: #aaa;
+}
+#friends-popup > .verif_button {
+    display: block !important;
+    position: static !important;
+    float: none !important;
+    margin: 25px auto 0 auto !important;
+    width: 120px !important;
+    height: auto !important;
+}
+.user-result-identity {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    flex: 1; 
+    min-width: 0;
+}
+.result-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-right: 10px;
+    border: 1px solid #eee;
+    flex-shrink: 0; 
+}
+
+/* --- Contenu #profile-popup (Formulaire) --- */
+#icon-color-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px;
+    background-color: #f0f2f5;
+    border-radius: 8px;
+    max-height: 140px;
+    overflow-y: auto;
+}
+.color-choice {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid #ccc;
+    transition: all 0.2s ease;
+    background-color: #ffffff;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.color-choice:hover {
+    transform: scale(1.1);
+}
+.color-choice.selected {
+    border-color: #4285F4;
+    box-shadow: 0 0 10px rgba(66, 133, 244, 0.5);
+}
+.color-choice[data-color="google"] img {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.profile-attribution {
+    text-align: center;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #eee;
+    font-size: 11px;
+    color: #aaa;
+}
+.profile-attribution a {
+    color: #888;
+    text-decoration: none;
+}
+.profile-attribution a:hover {
+    text-decoration: underline;
+}
+
+/* ================================================= */
+/* == STYLES RESPONSIVES (Unifiés) == */
+/* ================================================= */
+
+/* --- Media Query 1: Petits téléphones (pour les positions/emojis) --- */
+@media (max-width: 450px) {
+    .emoji-rating label {
+        font-size: 24px;
+        width: 35px;
+        height: 35px;
+        line-height: 35px;
+    }
+    .emoji-rating label:last-child {
+        font-size: 22px;
+        width: 32px;
+        height: 32px;
+        line-height: 32px;
+    }
+    .emoji-rating {
+        gap: 4px;
+    }
+}
+@media (max-width: 400px) {
+    #positions li {
+        margin: 3px;
+    }
+    #positions label {
+        padding: 3px;
+        width: 32px;
+        height: 32px;
+    }
+    #positions label img {
+        height: 22px;
+        width: 22px;
+    }
+    #positions label::before {
+        width: 16px;
+        height: 16px;
+        line-height: 16px;
+        top: -3px;
+        left: -3px;
+    }
+}
+
+/* --- Media Query 2: Tous les téléphones (pour l'UI et les Popups) --- */
+@media (max-width: 600px) {
+    
+    #ui-container {
+        left: 50%;
+        bottom: 15px; /* J'ai remonté un peu (10->15) pour l'arrondi iPhone */
+        transform: translateX(-50%);
+        flex-direction: row;
+        gap: 8px;
+        padding: 8px;
+        border-radius: 12px;
+        
+        /* --- LE SEUL CHANGEMENT : ON AGRANDIT --- */
+        width: 85%;  /* La barre prend 92% de la largeur de l'écran */
+        max-width: 400px; /* Sécurité pour les gros téléphones */
+        justify-content: space-between; /* On étale les boutons */
+    }
+
+    /* 2. Les Boutons */
+    #ui-container button {
+        /* On remplace la largeur fixe (44px) par "flex: 1" */
+        /* Ça veut dire : "Partagez-vous toute la place disponible" */
+        flex: 1; 
+        
+        height: 48px; /* J'ai mis 48px au lieu de 44px pour que ce soit plus facile à cliquer */
+        min-width: unset;
+        padding: 10px;
+        border-radius: 10px;
+    }
+
+    #ui-container button span:not(.notification-badge) {
+        display: none;
+    }
+    
+    #ui-container button img {
+        margin-right: 0;
+        margin-bottom: 0;
+        width: 26px; /* J'ai passé de 22 à 26px pour que l'icône suive la taille */
+        height: 26px;
+    }
+
+    /* Badge plus petit et discret */
+    .notification-badge {
+        position: absolute;
+        top: 5px;   /* Plus proche du bord haut */
+        right: 5px; /* Plus proche du bord droit */
+        width: 16px;  /* Plus petit (était 20px) */
+        height: 16px; /* Plus petit */
+        font-size: 10px; /* Texte plus petit */
+        border-radius: 50%;
+        background-color: #EA4335;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        z-index: 10;
+        pointer-events: none; /* Pour ne pas gêner le clic */
+    }
+
+    /* 2. Popups (en "volet inférieur") */
+    .pop_up {
+        width: 100% !important;
+        max-width: 100% !important;
+
+        left: 0 !important;
+        top: auto !important; 
+        bottom: 0 !important;   
+ 
+        transform: translateY(100%) !important; /* Caché tout en bas */
+        border-radius: 20px 20px 0 0 !important;
+        transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+    }
+    .pop_up.active {
+        opacity: 1 !important; /* On force l'apparition */
+        transform: translateY(0) !important; /* Il glisse vers le haut */
+    }
+    
+    /* 3. Bouton "X" sur mobile */
+    .close-popup-button {
+        top: 15px;
+        right: 15px;
+    }
+    
+    /* 4. Checkboxes (Positions) sur mobile */
+    #positions li {
+        margin: 4px;
+    }
+    #positions label {
+        padding: 4px;
+        width: 40px;
+        height: 40px;
+    }
+    #positions label img {
+        height: 28px;
+        width: 28px;
+    }
+    #positions label::before {
+        width: 18px;
+        height: 18px;
+        line-height: 18px;
+        top: -4px;
+        left: -4px;
+    }
+    /* Transformation du Login en "Bottom Sheet" (Volet du bas) */
+    #login-popup {
+        /* On annule le centrage vertical de l'ordi */
+        top: auto !important;
+        left: 0 !important;
+        bottom: 0 !important;
+        
+        /* On prend toute la largeur */
+        width: 100% !important;
+        max-width: 100% !important;
+        
+        /* Animation d'entrée (glisse du bas vers le haut) */
+        transform: translateY(100%); 
+        transition: transform 0.3s ease-out;
+        
+        /* Arrondi SEULEMENT en haut */
+        border-radius: 24px 24px 0 0 !important;
+        
+        /* Gestion de la barre noire iPhone (Safe Area) */
+        padding-bottom: calc(30px + env(safe-area-inset-bottom)) !important;
+    }
+
+    /* Quand le popup est actif, il remonte */
+    #login-popup.active {
+        transform: translateY(0) !important;
+    }
+}
+
+/* ================================================= */
+/* == CORRECTION POPUP LEAFLET (Taille + Bouton X) == */
+/* ================================================= */
+
+/* --- 1. Corrige la taille (Desktop et Mobile) --- */
+
+/* On ajoute un padding à droite pour la barre de scroll */
+.leaflet-popup-content-wrapper {
+    padding-right: 5px !important;
+}
+
+/* On force une hauteur max et un scroll intérieur */
+.leaflet-popup-content {
+    /* On force une police moderne */
+    width: 300px !important; 
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 14px 18px; 
+    margin: 0 !important;
+}
+
+
+/* --- 2. Style le bouton "X" de Leaflet --- */
+
+/* On cible le bouton "X" de Leaflet */
+.leaflet-popup-close-button {
+    /* On applique le MÊME style que ton .close-popup-button */
+    position: absolute;
+    top: 10px !important;
+    right: 10px !important;
+    z-index: 10;
+    
+    width: 30px !important;
+    height: 30px !important;
+    padding: 0 !important;
+    
+    background-color: #f0f0f0 !important;
+    border: none !important;
+    border-radius: 50% !important;
+    
+    color: #888 !important;
+    font-size: 24px !important;
+    font-weight: bold !important;
+    
+    /* On utilise flex pour centrer le "×" */
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+/* On cible le "×" à l'intérieur du bouton */
+.leaflet-popup-close-button span {
+    /* On annule le positionnement bizarre de Leaflet */
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    /* On s'assure qu'il est bien centré */
+    line-height: 1; 
+}
+
+.leaflet-popup-close-button:hover {
+    background-color: #EA4335 !important;
+    color: white !important;
+    transform: scale(1.1);
+}
+
+
+/* --- 3. Adaptation finale pour TÉLÉPHONE --- */
+@media (max-width: 600px) {
+
+    .leaflet-popup-content-wrapper {
+        /* On force la largeur à 90% de l'écran */
+        width: 90vw !important; 
+    }
+    
+    .leaflet-popup-content {
+        /* On garde la largeur du parent */
+        width: 100% !important; 
+        box-sizing: border-box; /* Important */
+        
+        /* On limite la hauteur à 60% de l'écran */
+        max-height: 60vh; 
+    }
+
+    /* AJOUTE LES LIGNES ICI */
+    .leaflet-popup-content-wrapper {
+        /* On force la largeur à 90% de l'écran */
+        width: 90vw !important; 
+    }
+    
+    .leaflet-popup-content {
+        /* On garde la largeur du parent */
+        width: 100% !important; 
+        box-sizing: border-box; /* Important */
+        
+        /* --- VEUILLEZ AJOUTER CES DEUX LIGNES --- */
+        max-height: 60vh; /* On limite la hauteur à 60% de l'écran */
+        overflow-y: auto; /* On ajoute le scroll A L'INTÉRIEUR */
+    }
+}
+
+
+
+/* --- STYLE DES NOTIFICATIONS --- */
+
+/* Un élément de notification */
+.notif-item {
+    background: #f9f9f9;
+    border: 1px solid #eee;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+/* Effet au survol */
+.notif-item:hover {
+    background: #f0f8ff; /* Bleu très clair */
+    border-color: #4285F4;
+}
+
+/* Pastille "Nouveau" pour les items non lus */
+.notif-unread::after {
+    content: "";
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 8px;
+    height: 8px;
+    background-color: #EA4335; /* Rouge */
+    border-radius: 50%;
+}
+
+.notif-title {
+    font-weight: bold;
+    font-size: 14px;
+    color: #333;
+    margin-bottom: 4px;
+}
+
+.notif-body {
+    font-size: 13px;
+    color: #666;
+}
+
+.notif-location {
+    font-size: 11px;
+    color: #4285F4;
+    margin-top: 5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+}
+.notif-location::before {
+    content: "📍 ";
+    margin-right: 2px;
+}
+
+/* Amélioration du bouton Google */
+#google-login-button {
+    border-radius: 50px; /* Pilule */
+    background-color: #4285F4;
+    color: white;
+    width: 100%;
+    padding: 14px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    box-shadow: 0 4px 10px rgba(66, 133, 244, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.1s ease, box-shadow 0.2s ease;
+    cursor: pointer;
+}
+#google-login-button:hover {
+    background-color: #3367D6;
+    transform: translateY(-1px);
+}
+#google-login-button:active {
+    transform: scale(0.98);
+}
