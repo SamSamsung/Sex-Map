@@ -39,7 +39,7 @@ html, body {
 /* --- Conteneur UI (en bas à gauche) --- */
 #ui-container {
     position: absolute;
-    bottom: calc(15px + env(safe-area-inset-bottom));
+    bottom: 15px;
     left: 15px;
     z-index: 1001; /* Reste au-dessus des contrôles Leaflet */
     display: flex;
@@ -838,7 +838,7 @@ label img {
     
     #ui-container {
         left: 50%;
-        bottom: calc(15px + env(safe-area-inset-bottom));
+        bottom: 15px;
         transform: translateX(-50%);
         flex-direction: row;
         gap: 8px;
