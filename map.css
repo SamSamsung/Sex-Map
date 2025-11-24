@@ -12,11 +12,6 @@ html, body {
     
     overflow: hidden;
     position: fixed;
-    
-    /* Important pour que le navigateur sache que tu gères les bords */
-    padding-top: env(safe-area-inset-top); 
-    padding-bottom: env(safe-area-inset-bottom);
-    box-sizing: border-box; /* Pour que le padding ne s'ajoute pas à la hauteur */
 }
 
 #map { 
