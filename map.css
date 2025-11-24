@@ -2,34 +2,25 @@
 /* == CSS DE BASE (Global) == */
 /* ================================================= */
 html, body {
+    /* On nettoie tout, on laisse le body simple */
     margin: 0 !important;
     padding: 0 !important;
     background-color: #f0f2f5;
-    
-    /* CHANGE ICI : Utilise 100dvh pour inclure les safe-areas */
-    width: 100vw;
-    height: 100dvh; 
-    
-    overflow: hidden;
-    position: fixed;
-
-    background-position: center;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    width: 100%;
+    height: 100%;
+    overflow: hidden; /* On empêche le scroll global */
 }
 
 #map { 
-    position: absolute;
-    /* On force la carte à ignorer les marges de sécurité du body pour faire un fond complet */
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    position: fixed !important; 
     
-    /* On annule padding/margin potentiels */
-    margin: 0 !important;
-    padding: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
     
-    height: 100dvh !important; /* Force la hauteur dynamique */
+    /* Force la hauteur de l'écran PHYSIQUE complet */
+    height: 100dvh !important; 
     width: 100vw !important;
     
     z-index: 0;
