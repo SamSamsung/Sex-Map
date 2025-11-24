@@ -1,6 +1,6 @@
 {
-  "name": "Sex Map V4",
-  "short_name": "Sex Map V4",
+  "name": "Sex Map",
+  "short_name": "Sex Map",
   "start_url": "./index.html",
   "display": "standalone",
   "icons": [
