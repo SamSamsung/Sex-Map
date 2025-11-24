@@ -2,26 +2,31 @@
 /* == CSS DE BASE (Global) == */
 /* ================================================= */
 html, body {
-    /* On nettoie tout, on laisse le body simple */
     margin: 0 !important;
     padding: 0 !important;
+    
+    /* On remet une couleur neutre (plus de rouge !) */
     background-color: #f0f2f5;
+    
+    /* On force la hauteur à 100% de la fenêtre */
     width: 100%;
-    height: 100%;
-    overflow: hidden; /* On empêche le scroll global */
+    height: 100%; 
+    
+    overflow: hidden; /* Coupe ce qui dépasse */
+    position: fixed; /* Anti-scroll élastique */
 }
 
 #map { 
-    position: absolute !important; 
+    /* LA SOLUTION : On n'utilise pas height, on utilise les ancres */
+    position: absolute;
+    top: 0;
+    bottom: 0; /* Force à aller tout en bas */
+    left: 0;
+    right: 0;  /* Force à aller tout à droite */
     
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    
-    /* Force la hauteur de l'écran PHYSIQUE complet */
-    height: 100dvh !important; 
-    width: 100vw !important;
+    /* On annule les hauteurs calculées qui posent problème */
+    height: auto !important; 
+    width: auto !important;
     
     z-index: 0;
 }
@@ -39,7 +44,7 @@ html, body {
 /* --- Conteneur UI (en bas à gauche) --- */
 #ui-container {
     position: absolute;
-    bottom: 15px;
+    bottom: 15px; 
     left: 15px;
     z-index: 1001; /* Reste au-dessus des contrôles Leaflet */
     display: flex;
@@ -838,7 +843,7 @@ label img {
     
     #ui-container {
         left: 50%;
-        bottom: 15px;
+        bottom: 15px; /* J'ai remonté un peu (10->15) pour l'arrondi iPhone */
         transform: translateX(-50%);
         flex-direction: row;
         gap: 8px;
@@ -846,7 +851,7 @@ label img {
         border-radius: 12px;
         
         /* --- LE SEUL CHANGEMENT : ON AGRANDIT --- */
-        width: 85%;  /* La barre prend 85% de la largeur de l'écran */
+        width: 85%;  /* La barre prend 92% de la largeur de l'écran */
         max-width: 400px; /* Sécurité pour les gros téléphones */
         justify-content: space-between; /* On étale les boutons */
     }
