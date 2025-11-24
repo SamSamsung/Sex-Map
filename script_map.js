@@ -337,9 +337,6 @@ function getPopupContent(markerData, userData, key, allComments) {
         <p class="header_popup">L'heureux·se élu·e</p>
         <p class="popup-data-box">${userData.displayName || '???'}</p>
         
-        <p class="header_popup">Partenaire·s</p>
-        <p class="popup-data-box">${markerData.partenaires || ''}</p>
-        
         <p class="header_popup">Date</p>
         <p class="popup-data-box">${markerData.date || ''}</p>
         
@@ -386,14 +383,13 @@ function getPopupContent(markerData, userData, key, allComments) {
     `;
 }
 
-function saveMarker(position, partenaires, date, lieu, positions, note_num, commentaires, creator) {
+function saveMarker(position, date, lieu, positions, note_num, commentaires, creator) {
     const markersRef = ref(db, 'markers');
     const newMarkerRef = push(markersRef);
     
     // Le marqueur ne contient QUE les données de l'événement
     const markerData = {
         position: [position.lat, position.lng],
-        partenaires: partenaires,
         date: date,
         lieu: lieu,
         positions: positions,
@@ -486,7 +482,6 @@ function modifyMarker(key) {
 
         // 5. On pré-remplit le formulaire
         document.getElementById("creator-name-display").innerText = creatorProfile.displayName || ""; 
-        document.getElementById("partenaire").value = markerData.partenaires || "";
         document.getElementById("date").value = markerData.date || new Date().toISOString().slice(0, 10);
         document.getElementById("lieu").value = markerData.lieu || "";
         document.getElementById("commentaires").value = markerData.commentaires || ""; 
@@ -661,7 +656,6 @@ function yes(){
     // --- 1. Récupération des données ---
     const currentUser = window.auth.currentUser;
     const position = tempMarker.getLatLng();
-    const partenaires = document.getElementById("partenaire").value;
     const lieu = document.getElementById("lieu").value;
     const date = document.getElementById("date").value;
     const notes = getSelectedRating();
@@ -673,7 +667,6 @@ function yes(){
     // --- 2. On prépare les données du marqueur (SANS nom, SANS photo) ---
     const markerDataToSave = {
         position: [position.lat, position.lng],
-        partenaires: partenaires,
         date: date,
         lieu: lieu,
         positions: positions,
@@ -702,7 +695,7 @@ function yes(){
 
     } else {
         // Mode création
-        saveMarker(position, partenaires, date, lieu, positions, note_num, commentaires, creator)
+        saveMarker(position, date, lieu, positions, note_num, commentaires, creator)
         .then((result) => { // result contient { key, data }
             // On met à jour le tempMarker AVANT de le fermer
             const userProfile = userProfileMap[currentUser.uid]; // On le lit de la map globale
