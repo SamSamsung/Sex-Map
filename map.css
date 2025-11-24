@@ -4,29 +4,35 @@
 html, body {
     margin: 0 !important;
     padding: 0 !important;
-    
-    /* On remet une couleur neutre (plus de rouge !) */
     background-color: #f0f2f5;
     
-    /* On force la hauteur à 100% de la fenêtre */
-    width: 100%;
-    height: 100%; 
+    /* CHANGE ICI : Utilise 100dvh pour inclure les safe-areas */
+    width: 100vw;
+    height: 100dvh; 
     
-    overflow: hidden; /* Coupe ce qui dépasse */
-    position: fixed; /* Anti-scroll élastique */
+    overflow: hidden;
+    position: fixed;
+    
+    /* Important pour que le navigateur sache que tu gères les bords */
+    padding-top: env(safe-area-inset-top); 
+    padding-bottom: env(safe-area-inset-bottom);
+    box-sizing: border-box; /* Pour que le padding ne s'ajoute pas à la hauteur */
 }
 
 #map { 
-    /* LA SOLUTION : On n'utilise pas height, on utilise les ancres */
     position: absolute;
+    /* On force la carte à ignorer les marges de sécurité du body pour faire un fond complet */
     top: 0;
-    bottom: 0; /* Force à aller tout en bas */
+    bottom: 0;
     left: 0;
-    right: 0;  /* Force à aller tout à droite */
+    right: 0;
     
-    /* On annule les hauteurs calculées qui posent problème */
-    height: auto !important; 
-    width: auto !important;
+    /* On annule padding/margin potentiels */
+    margin: 0 !important;
+    padding: 0 !important;
+    
+    height: 100dvh !important; /* Force la hauteur dynamique */
+    width: 100vw !important;
     
     z-index: 0;
 }
@@ -44,7 +50,7 @@ html, body {
 /* --- Conteneur UI (en bas à gauche) --- */
 #ui-container {
     position: absolute;
-    bottom: 15px; 
+    bottom: calc(15px + env(safe-area-inset-bottom));
     left: 15px;
     z-index: 1001; /* Reste au-dessus des contrôles Leaflet */
     display: flex;
@@ -843,7 +849,7 @@ label img {
     
     #ui-container {
         left: 50%;
-        bottom: 15px; /* J'ai remonté un peu (10->15) pour l'arrondi iPhone */
+        bottom: calc(15px + env(safe-area-inset-bottom));
         transform: translateX(-50%);
         flex-direction: row;
         gap: 8px;
