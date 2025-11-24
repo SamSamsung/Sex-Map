@@ -1722,7 +1722,7 @@ function listenToMyNotifications() {
                 // On passe les infos au gestionnaire de clic
                 // On met des guillemets simples échappés pour les strings
                 const lieuSafe = n.locationName ? n.locationName.replace(/'/g, "\\'") : "Lieu";
-                clickAction = `onclick="goToLocation(${n.lat}, ${n.lng}, '${n.markerKey}', '${lieuSafe}')"`;
+                clickAction = `onclick="openAndDismiss(${n.lat}, ${n.lng}, '${n.markerKey}', '${lieuSafe}', '${n.key}')"`;
                 locationHTML = `<div class="notif-location">Voir : ${n.locationName || "Sur la carte"}</div>`;
             }
 
@@ -1747,6 +1747,23 @@ function listenToMyNotifications() {
         loadMarkers();
     });
 }
+
+
+// Fonction qui ouvre le lieu PUIS supprime la notif
+window.openAndDismiss = function(lat, lng, markerKey, locationName, notifKey) {
+    // 1. On lance le déplacement (Ta fonction existante)
+    window.goToLocation(lat, lng, markerKey, locationName);
+
+    // 2. On supprime la notification de la base de données
+    const uid = window.auth.currentUser.uid;
+    const notifRef = ref(db, `notifications/${uid}/${notifKey}`);
+    
+    remove(notifRef).then(() => {
+        console.log("Notification supprimée après clic !");
+    }).catch(error => {
+        console.error("Erreur suppression notif :", error);
+    });
+};
 
 // 3. Action : Aller sur le lieu (Clic notif)
 window.goToLocation = function(lat, lng, markerKey, lieuName) {
