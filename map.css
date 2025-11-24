@@ -12,7 +12,7 @@ html, body {
 }
 
 #map { 
-    position: fixed !important; 
+    position: absolute !important; 
     
     top: 0 !important;
     left: 0 !important;
@@ -846,7 +846,7 @@ label img {
         border-radius: 12px;
         
         /* --- LE SEUL CHANGEMENT : ON AGRANDIT --- */
-        width: 85%;  /* La barre prend 92% de la largeur de l'écran */
+        width: 85%;  /* La barre prend 85% de la largeur de l'écran */
         max-width: 400px; /* Sécurité pour les gros téléphones */
         justify-content: space-between; /* On étale les boutons */
     }
