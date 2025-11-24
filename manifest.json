@@ -1,9 +1,8 @@
 {
-  "name": "Sex Map V2",
-  "short_name": "Sex Map V2",
+  "name": "Sex Map V3",
+  "short_name": "Sex Map V3",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#ffffff",
   "icons": [
     {
       "src": "icon.png",
