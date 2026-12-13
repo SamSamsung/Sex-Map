@@ -79,6 +79,81 @@ const ICON_COLOR_MAP = {
     "bed": './icons_map/lit.png',
     "google": null // Cas spécial pour la photo de profil Google
 };
+
+const ICON_HEX_COLORS = {
+    "red": "#e53935",
+    "blue": "#1e88e5",
+    "lightblue": "#29b6f6",
+    "orange": "#fb8c00",
+    "lightgreen": "#66bb6a",
+    "gray": "#78909c",
+    "magenta": "#d81b60",
+    "green": "#2e7d32",
+    "pink": "#ec407a",
+    "yellow": "#fbc02d",
+    "purple": "#8e24aa",
+    "darkgray": "#455a64",
+    "black": "#212121",
+    "bed": "#ff5f6d",
+    "google": "#5c6bc0"
+};
+
+const DARK_MAP_THEMES = new Set(["Moderne (Sombre)", "Gris (Sombre)"]);
+
+const POSITIONS_CONFIG = [
+    { id: 'doggy-style', icon: 'icons_map/dog.png', short: 'Levrette', title: 'La levrette - Doggy style' },
+    { id: 'lazy-doggy-style', icon: 'icons_map/anal.png', short: 'Allongée', title: "L'union de l'éléphant (Levrette allongée) - The Lazy doggy style" },
+    { id: 'standing-doggy-style', icon: 'icons_map/doggy.png', short: 'Debout', title: 'La vache (levrette debout) - The Standing doggy style' },
+    { id: 'missionary', icon: 'icons_map/sex-2.png', short: 'Missionnaire', title: 'Missionnaire - Missionary' },
+    { id: 'cowgirl', icon: 'icons_map/cowgirl.png', short: 'Andromaque', title: "L'andromaque - Cowgirl" },
+    { id: 'cunnilingus', icon: 'icons_map/licking.png', short: 'Cunnilingus', title: 'Le cunnilingus - The cunnilingus' },
+    { id: 'blowjob', icon: 'icons_map/oral-sex-2.png', short: 'Fellation', title: 'La fellation - The Blowjob' },
+    { id: 'lazy-blowjob', icon: 'icons_map/oral-sex.png', short: 'Fell. allongée', title: 'La fellation allongée - The lazy Blowjob' },
+    { id: 'upstanding-citizen', icon: 'icons_map/front.png', short: 'Debout face', title: "L'Homme debout - The Upstanding citizen" },
+    { id: 'reversed-cowgirl', icon: 'icons_map/back.png', short: 'Inversée', title: "L'andromaque inversée - Reversed cowgirl" },
+    { id: 'leapfrog', icon: 'icons_map/back (1).png', short: 'Grenouille', title: 'La grenouille à la nage - The Leapfrog' },
+    { id: '69', icon: 'icons_map/man.png', short: '69', title: 'Le 69' },
+    { id: 'lotus', icon: 'icons_map/sex.png', short: 'Lotus', title: 'Le Lotus - The Lotus' },
+    { id: 'spooning', icon: 'icons_map/pos-spooning.png', short: 'Cuillère', title: 'La cuillère - Spooning' },
+    { id: 'edge-of-bed', icon: 'icons_map/pos-edge.png', short: 'Bord du lit', title: 'Au bord du lit / Table - Edge of bed' },
+    { id: 'legs-on-shoulders', icon: 'icons_map/pos-legs-up.png', short: 'Jambes hautes', title: 'Jambes sur les épaules - Legs on shoulders' },
+    { id: 'amazon', icon: 'icons_map/pos-amazon.png', short: 'Amazone', title: "L'amazone - Amazon" },
+    { id: 'chair', icon: 'icons_map/pos-chair.png', short: 'Chaise', title: 'Sur une chaise / Fauteuil - Chair' },
+    { id: 'butterfly', icon: 'icons_map/pos-butterfly.png', short: 'Papillon', title: 'Le papillon - Butterfly' },
+    { id: 'wheelbarrow', icon: 'icons_map/pos-wheelbarrow.png', short: 'Brouette', title: 'La brouette - Wheelbarrow' },
+    { id: 'face-sitting', icon: 'icons_map/pos-facesitting.png', short: 'Facesitting', title: 'Facesitting - Chevauchement' },
+    { id: 'standing-wall', icon: 'icons_map/pos-wall.png', short: 'Contre le mur', title: 'Debout contre le mur - Against the wall' },
+    { id: 'scissor', icon: 'icons_map/pos-scissor.png', short: 'Ciseaux', title: 'Les ciseaux - Scissors' },
+    { id: 'bridge', icon: 'icons_map/pos-bridge.png', short: 'Le pont', title: "Le pont / L'arche - The Bridge" },
+    { id: 'pretzel', icon: 'icons_map/pos-pretzel.png', short: 'Bretzel', title: 'Le bretzel - The Pretzel' },
+    { id: 'others', icon: 'icons_map/autre.png', short: 'Autres', title: 'Autres...' }
+];
+
+const POSITION_MAP = Object.fromEntries(POSITIONS_CONFIG.map(p => [p.id, p]));
+
+let allVisibleMarkers = {};
+let currentFriendIds = new Set();
+let userClusterGroups = {};
+let markerToClusterGroup = {};
+let activeFilters = {
+    search: '',
+    person: 'all',
+    minRating: 0,
+    position: 'all',
+    period: 'all',
+    sort: 'date-desc'
+};
+let leaderboardSortBy = 'spots';
+let lieuManuallyEdited = false;
+let reverseGeoAbortController = null;
+
+function applyAdaptiveTheme(themeName) {
+    if (DARK_MAP_THEMES.has(themeName)) {
+        document.body.classList.add('dark-theme');
+    } else {
+        document.body.classList.remove('dark-theme');
+    }
+}
 // =================================================
 // On définit les "coins" du monde (compatible Mercator / MapLibre)
 var coinSudOuest = L.latLng(-85, -180);
@@ -89,7 +164,8 @@ var map = L.map('map', {
     worldCopyJump: true,
     maxBounds: limitesMonde,
     maxBoundsViscosity: 1.0,
-    minZoom: 3
+    minZoom: 3,
+    maxZoom: 19
 });
 
 // Ajouter le contrôle de géocodage à la carte
@@ -104,7 +180,8 @@ function createOpenFreeMapLayer(styleUrl, fallbackLayer) {
     if (typeof L.maplibreGL === 'function' && isWebGLAvailable()) {
         return L.maplibreGL({
             style: styleUrl,
-            attribution: OPENFREEMAP_ATTRIBUTION
+            attribution: OPENFREEMAP_ATTRIBUTION,
+            maxZoom: 19
         });
     }
     return fallbackLayer;
@@ -174,19 +251,23 @@ function initMap(lat, lon, zoom = 13) {
 
     const savedThemeName = localStorage.getItem('userMapTheme');
     let defaultLayer;
+    let activeThemeName = "Moderne (Clair)";
 
     if (savedThemeName && baseMaps[savedThemeName]) {
         defaultLayer = baseMaps[savedThemeName];
+        activeThemeName = savedThemeName;
     } else {
         defaultLayer = moderneClair;
     }
 
     // 4. Ajouter le thème par défaut
     defaultLayer.addTo(map);
+    applyAdaptiveTheme(activeThemeName);
 
     // On écoute l'événement 'baselayerchange' (quand l'utilisateur change de thème)
     map.on('baselayerchange', function(e) {
         localStorage.setItem('userMapTheme', e.name);
+        applyAdaptiveTheme(e.name);
     });
 
     // Suivre les interactions utilisateur et sauvegarder la dernière vue
@@ -205,6 +286,10 @@ function initMap(lat, lon, zoom = 13) {
         } catch (e) {
             // Ignorer les erreurs de stockage
         }
+    });
+
+    map.on('zoomend', function() {
+        setTimeout(separateOverlappingPersonClusters, 150);
     });
 }
 
@@ -252,10 +337,10 @@ function loadMarkers() {
 
     const currentUserId = window.auth.currentUser.uid;
     const isAdmin = (currentUserId === ADMIN_UID);
-    let allowedIds = [currentUserId];
     
     // On réinitialise les données
     userProfileMap = {}; 
+    currentFriendIds = new Set();
     let markerDataMap = {};
 
     // --- ÉTAPE 1: On lance DEUX requêtes en parallèle ---
@@ -265,11 +350,11 @@ function loadMarkers() {
             const relations = friendsSnapshot.val();
             for (const friendId in relations) {
                 if (relations[friendId] === "friends") {
-                    allowedIds.push(friendId);
+                    currentFriendIds.add(friendId);
                 }
             }
         }
-        console.log("Amis autorisés:", allowedIds);
+        console.log("Amis autorisés:", Array.from(currentFriendIds));
         return true;
     });
 
@@ -289,14 +374,11 @@ function loadMarkers() {
 
     }).then((markersSnapshot) => {
         // --- ÉTAPE 3: On a les marqueurs. On nettoie la carte ---
-        map.eachLayer(layer => {
-            if (layer instanceof L.Marker && layer !== tempMarker) map.removeLayer(layer);
-        });
-        window.allLeafletMarkers = {};
+        clearMapMarkers();
 
         if (!markersSnapshot.exists()) return [];
         
-        // --- ÉTAPE 4: On filtre les marqueurs et on prépare les commentaires ---
+        // --- ÉTAPE 4: On filtre les marqueurs (amis + confidentialité) et on prépare les commentaires ---
         const markers = markersSnapshot.val();
         let commentPromises = []; 
 
@@ -304,11 +386,9 @@ function loadMarkers() {
             if (Object.prototype.hasOwnProperty.call(markers, key)) {
                 const markerData = markers[key];
                 
-                // Si vous êtes Admin OU si le créateur est dans vos amis
-                if (isAdmin || allowedIds.includes(markerData.creator_id)) {
-                    markerDataMap[key] = markerData;
+                if (canUserSeeMarker(markerData, currentUserId, isAdmin)) {
+                    markerDataMap[key] = { ...markerData };
                     
-                    // On prépare la promesse de charger les commentaires
                     const commentsRef = ref(db, `comments/${key}`);
                     commentPromises.push(
                         get(commentsRef).then(commentSnapshot => {
@@ -319,7 +399,6 @@ function loadMarkers() {
             }
         }
         
-        // On lance toutes les promesses de commentaires
         return Promise.all(commentPromises);
 
     }).then((commentResults) => {
@@ -332,35 +411,22 @@ function loadMarkers() {
             }
         });
 
-        // --- ÉTAPE 6: On affiche les marqueurs ---
+        const validMarkerDataMap = {};
         for (const key in markerDataMap) {
             const markerData = markerDataMap[key];
-            const allComments = markerData.allComments || {};
-            
-            // On va chercher le profil "à jour" du créateur
             const creatorProfile = userProfileMap[markerData.creator_id];
-            
-            // Sécurité : si le créateur d'un marqueur a été supprimé
             if (!creatorProfile) {
                 console.warn(`Marqueur ${key} ignoré car le créateur ${markerData.creator_id} n'existe pas dans /users/`);
-                continue; 
+                continue;
             }
-            
-            // On génère le contenu HTML avec les données À JOUR
-            const finalPopupContent = getPopupContent(markerData, creatorProfile, key, allComments);
-            
-            // On génère l'icône avec les données À JOUR
-            const markerIcon = createProfileIcon(creatorProfile);
-            
-            const position = markerData.position;
-            if (!position || position.length < 2) continue;
-
-            const marker = L.marker(position, { icon: markerIcon }).addTo(map);
-            marker.options.key = key;
-            marker.bindPopup(finalPopupContent);
-
-            window.allLeafletMarkers[key] = marker;
+            if (!markerData.position || markerData.position.length < 2) continue;
+            validMarkerDataMap[key] = markerData;
         }
+
+        // --- ÉTAPE 6: On mémorise les marqueurs visibles et on lance le rendu filtré + clusterisé ---
+        allVisibleMarkers = validMarkerDataMap;
+        populateFilterPersonSelect();
+        renderFilteredMarkers();
 
     }).catch((error) => {
         console.error("Erreur majeure lors du chargement :", error);
@@ -379,34 +445,31 @@ function getPopupContent(markerData, userData, key, allComments) {
     const isAdmin = (currentUserId === ADMIN_UID);
     const isCreator = (currentUserId === markerData.creator_id);
 
-    // --- 1. Cartes de conversion ---
-    const listpopup_map = {
-        "doggy-style": '<img src="icons_map/dog.png" alt="Levrette" title="La levrette" />',
-        "lazy-doggy-style": '<img src="icons_map/anal.png" alt="Levrette allongée" title="Levrette allongée" />',
-        "standing-doggy-style": '<img src="icons_map/doggy.png" alt="Levrette debout" title="Levrette debout" />',
-        "missionary": '<img src="icons_map/sex-2.png" alt="Missionnaire" title="Missionnaire" />',
-        "cowgirl": '<img src="icons_map/cowgirl.png" alt="Andromaque" title="L\'andromaque" />',
-        "cunnilingus": '<img src="icons_map/licking.png" alt="Cunnilingus" title="Cunnilingus" />',
-        "blowjob": '<img src="icons_map/oral-sex-2.png" alt="Fellation" title="Fellation" />',
-        "lazy-blowjob": '<img src="icons_map/oral-sex.png" alt="Fellation allongée" title="Fellation allongée" />',
-        "upstanding-citizen": '<img src="icons_map/front.png" alt="Debout" title="L\'Homme debout" />',
-        "reversed-cowgirl": '<img src="icons_map/back.png" alt="Andromaque inversée" title="Andromaque inversée" />',
-        "leapfrog": '<img src="icons_map/back (1).png" alt="Grenouille" title="La grenouille à la nage" />',
-        "69": '<img src="icons_map/man.png" alt="69" title="Le 69" />',
-        "lotus": '<img src="icons_map/sex.png" alt="Lotus" title="Le Lotus" />',
-        "others": '<img src="icons_map/autre.png" alt="Autres" title="Autres..." />'
-    };
+    // --- 1. Notes ---
     const note_map = {
         "1": "🤮", "2": "🫥", "3": "🥱", "4": "🙃", "5": "😏",
         "6": "😋", "7": "🥴", "8": "😍", "9": "😈", "10": "🥵", "none": "❌"
     };
 
-    // --- 2. HTML des positions ---
+    // --- 2. HTML des positions (dynamique depuis POSITIONS_CONFIG / POSITION_MAP) ---
     let popuptexte = '';
     if (markerData.positions && Array.isArray(markerData.positions)) {
         markerData.positions.forEach(pos_id => {
-            if (listpopup_map[pos_id]) popuptexte += listpopup_map[pos_id];
+            const posInfo = POSITION_MAP[pos_id];
+            if (posInfo) {
+                popuptexte += `<img src="${escapeHTML(posInfo.icon)}" alt="${escapeHTML(posInfo.short)}" title="${escapeHTML(posInfo.title)}" />`;
+            }
         });
+    }
+
+    // --- 2b. Badge de visibilité ---
+    const visibility = markerData.visibility || 'friends';
+    let visibilityBadge = '';
+    if (visibility === 'private') {
+        visibilityBadge = '<div class="visibility-badge private">🔒 Privé (moi uniquement)</div>';
+    } else if (visibility === 'selected') {
+        const countAllowed = normalizeAllowedFriends(markerData.allowed_friends).length;
+        visibilityBadge = `<div class="visibility-badge selected">👥 Partagé avec ${countAllowed} ami${countAllowed > 1 ? 's' : ''}</div>`;
     }
     
     // --- 3. Note ---
@@ -464,6 +527,7 @@ function getPopupContent(markerData, userData, key, allComments) {
 
     // --- 5. On assemble le contenu principal ---
     const mainPopupContent = `
+        ${visibilityBadge}
         <p class="header_popup">L'heureux·se élu·e</p>
         <p class="popup-data-box">${escapeHTML(userData.displayName || '???')}</p>
         
@@ -512,7 +576,7 @@ function getPopupContent(markerData, userData, key, allComments) {
     `;
 }
 
-function saveMarker(position, date, lieu, positions, note_num, commentaires, creator) {
+function saveMarker(position, date, lieu, positions, note_num, commentaires, creator, visibility = 'friends', allowedFriends = []) {
     const markersRef = ref(db, 'markers');
     const newMarkerRef = push(markersRef);
     
@@ -524,8 +588,12 @@ function saveMarker(position, date, lieu, positions, note_num, commentaires, cre
         positions: positions,
         note: note_num,
         commentaires: commentaires,
-        creator_id: creator
+        creator_id: creator,
+        visibility: visibility || 'friends'
     };
+    if (markerData.visibility === 'selected' && Array.isArray(allowedFriends) && allowedFriends.length > 0) {
+        markerData.allowed_friends = allowedFriends;
+    }
 
     // On sauvegarde et on renvoie une promesse avec les données
     return set(newMarkerRef, markerData).then(() => {
@@ -556,13 +624,14 @@ function removeMarker(key) {
             return;
         }
         
-        remove(markerRef)
+        // Supprimer les commentaires AVANT le marqueur pour satisfaire les règles RTDB
+        remove(ref(db, `comments/${key}`))
+            .catch((err) => {
+                console.warn("Impossible de supprimer les commentaires associés :", err);
+            })
+            .then(() => remove(markerRef))
             .then(() => {
                 console.log("Marqueur supprimé avec succès !");
-                // Nettoyage des commentaires associés (sans bloquer si les règles RTDB le restreignent)
-                remove(ref(db, `comments/${key}`)).catch((err) => {
-                    console.warn("Impossible de supprimer les commentaires associés :", err);
-                });
                 loadMarkers();
             })
             .catch((error) => {
@@ -606,10 +675,21 @@ function modifyMarker(key) {
         };
 
         // 5. On pré-remplit le formulaire
+        lieuManuallyEdited = true;
+        const geoStatus = document.getElementById("lieu-geo-status");
+        if (geoStatus) geoStatus.textContent = "";
+
         document.getElementById("creator-name-display").innerText = creatorProfile.displayName || ""; 
         document.getElementById("date").value = markerData.date || new Date().toISOString().slice(0, 10);
         document.getElementById("lieu").value = markerData.lieu || "";
         document.getElementById("commentaires").value = markerData.commentaires || ""; 
+
+        const visibilitySelect = document.getElementById("marker-visibility");
+        if (visibilitySelect) {
+            visibilitySelect.value = markerData.visibility || 'friends';
+        }
+        populateAllowedFriendsPicker(markerData.allowed_friends || []);
+        onVisibilityChange();
 
         const positions = markerData.positions || [];
         document.querySelectorAll("#positions input[type=checkbox]").forEach(checkbox => {
@@ -704,9 +784,12 @@ function onMapClick(e) {
     window.currentEditingKey = null;
     window.currentEditingOriginalCreator = null;
     currentEditingPosition = [e.latlng.lat, e.latlng.lng];
+    lieuManuallyEdited = false;
 
     document.getElementById('date').value = new Date().toISOString().slice(0, 10);
     document.getElementById('lieu').value = "";
+    const geoStatus = document.getElementById('lieu-geo-status');
+    if (geoStatus) geoStatus.textContent = "";
     document.getElementById('commentaires').value = "";
     document.querySelectorAll("#positions input[type=checkbox]").forEach(cb => {
         cb.checked = false;
@@ -714,6 +797,11 @@ function onMapClick(e) {
     const defaultRating = document.getElementById('rating-none');
     if (defaultRating) defaultRating.checked = true;
     updateSelectedRatingLabel();
+
+    const visibilitySelect = document.getElementById('marker-visibility');
+    if (visibilitySelect) visibilitySelect.value = 'friends';
+    populateAllowedFriendsPicker([]);
+    onVisibilityChange();
 
     const uid = window.auth.currentUser.uid;
     const creatorProfile = userProfileMap[uid];
@@ -739,6 +827,7 @@ function onMapClick(e) {
         .openPopup();
 
     showFormPage(1);
+    detectPlaceName(e.latlng.lat, e.latlng.lng, false);
 }
 
 map.on('click', onMapClick);
@@ -746,6 +835,14 @@ map.on('click', onMapClick);
 
 
 function pop_up_close() {
+    if (reverseGeoAbortController) {
+        try { reverseGeoAbortController.abort(); } catch (e) { /* ignore */ }
+        reverseGeoAbortController = null;
+    }
+
+    const geoStatus = document.getElementById('lieu-geo-status');
+    if (geoStatus) geoStatus.textContent = "";
+
     document.getElementById("informations").classList.remove("active");
     document.getElementById("overlay").classList.remove("show");
     document.querySelector('#map').style.pointerEvents = 'auto';
@@ -759,6 +856,11 @@ function pop_up_close() {
     currentEditingPosition = null;
     window.currentEditingOriginalCreator = null; 
     window.currentEditingKey = null;
+    lieuManuallyEdited = false;
+
+    const visibilitySelect = document.getElementById('marker-visibility');
+    if (visibilitySelect) visibilitySelect.value = 'friends';
+    onVisibilityChange();
 
     // Réinitialise le formulaire à la page 1 pour la prochaine ouverture
     setTimeout(() => showFormPage(1), 200);
@@ -792,6 +894,16 @@ function yes() {
         return;
     }
 
+    const visibilitySelect = document.getElementById("marker-visibility");
+    const visibility = visibilitySelect ? visibilitySelect.value : "friends";
+    const allowedFriends = (visibility === 'selected') ? getSelectedAllowedFriends() : [];
+
+    if (visibility === 'selected' && allowedFriends.length === 0) {
+        alert("Sélectionne au moins un ami ou choisis Privé.");
+        showFormPage(1);
+        return;
+    }
+
     const saveBtn = document.getElementById("save-marker-button");
     const originalBtnText = saveBtn ? saveBtn.textContent : "Enregistrer";
     if (saveBtn) {
@@ -817,8 +929,12 @@ function yes() {
         positions: positions,
         note: note_num,
         commentaires: commentaires,
-        creator_id: creator
+        creator_id: creator,
+        visibility: visibility
     };
+    if (visibility === 'selected') {
+        markerDataToSave.allowed_friends = allowedFriends;
+    }
 
     // --- 3. Logique de sauvegarde ---
     let savePromise;
@@ -836,7 +952,7 @@ function yes() {
             reloadMapAndClosePopup();
         });
     } else {
-        savePromise = saveMarker(position, date, lieu, positions, note_num, commentaires, creator)
+        savePromise = saveMarker(position, date, lieu, positions, note_num, commentaires, creator, visibility, allowedFriends)
             .then((result) => {
                 if (tempMarker && userProfileMap[currentUser.uid]) {
                     const userProfile = userProfileMap[currentUser.uid];
@@ -995,6 +1111,14 @@ function closeActiveNonLoginModal() {
         closeNewsPopup();
         return true;
     }
+    if (document.getElementById("explorer-popup") && document.getElementById("explorer-popup").classList.contains("active")) {
+        closeExplorerPopup();
+        return true;
+    }
+    if (document.getElementById("stats-popup") && document.getElementById("stats-popup").classList.contains("active")) {
+        closeStatsPopup();
+        return true;
+    }
     return false;
 }
 
@@ -1045,12 +1169,18 @@ function updateUI(user) {
             friendReqUnsubscribe = null;
         }
         knownNotifKeys = null;
+        allVisibleMarkers = {};
+        currentFriendIds = new Set();
+        clearMapMarkers();
 
         document.getElementById('map').setAttribute('disabled', 'true');
+        document.getElementById('explorer-button').style.display = 'none';
+        document.getElementById('stats-button').style.display = 'none';
         document.getElementById('logout-button').style.display = 'none';
         document.getElementById('friends-button').style.display = 'none';
         document.getElementById('profile-button').style.display = 'none';
         document.getElementById('news-button').style.display = 'none';
+        updateFilterIndicators(0);
         show_login_popup(); 
     }
 }
@@ -1064,6 +1194,8 @@ function loadApp(user) {
     login_pop_up_close();
 
     document.getElementById('map').removeAttribute('disabled');
+    document.getElementById('explorer-button').style.display = 'flex';
+    document.getElementById('stats-button').style.display = 'flex';
     document.getElementById('logout-button').style.display = 'flex';
     document.getElementById('friends-button').style.display = 'flex';
     document.getElementById('profile-button').style.display = 'flex';
@@ -1085,8 +1217,12 @@ document.getElementById('news-button').addEventListener('click', openNewsPopup);
 document.getElementById('logout-button').addEventListener('click', logout);
 
 document.addEventListener('DOMContentLoaded', function() {
+    renderPositionsPicker();
+
     // Désactiver la carte et cacher les boutons auth-only par défaut
     document.getElementById('map').setAttribute('disabled', 'true');
+    document.getElementById('explorer-button').style.display = 'none';
+    document.getElementById('stats-button').style.display = 'none';
     document.getElementById('logout-button').style.display = 'none';
     document.getElementById('friends-button').style.display = 'none';
     document.getElementById('profile-button').style.display = 'none';
@@ -1112,6 +1248,30 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (document.getElementById('profile-button')) {
         document.getElementById('profile-button').addEventListener('click', openProfilePopup);
+    }
+    if (document.getElementById('explorer-button')) {
+        document.getElementById('explorer-button').addEventListener('click', openExplorerPopup);
+    }
+    if (document.getElementById('stats-button')) {
+        document.getElementById('stats-button').addEventListener('click', openStatsPopup);
+    }
+
+    const filterSearch = document.getElementById('filter-search');
+    if (filterSearch) {
+        filterSearch.addEventListener('input', applyMapFilters);
+    }
+    ['filter-person', 'filter-min-rating', 'filter-position', 'filter-period', 'filter-sort'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', applyMapFilters);
+    });
+
+    const lieuInput = document.getElementById('lieu');
+    if (lieuInput) {
+        lieuInput.addEventListener('input', function() {
+            lieuManuallyEdited = true;
+            const statusEl = document.getElementById('lieu-geo-status');
+            if (statusEl) statusEl.textContent = '';
+        });
     }
 
     document.querySelectorAll('input[name="rating"]').forEach(radio => {
@@ -1976,16 +2136,30 @@ window.openAndDismiss = function(lat, lng, markerKey, locationName, notifKey) {
     }
 };
 
-// 3. Action : Aller sur le lieu (Clic notif)
+// 3. Action : Aller sur le lieu (Clic notif / Explorer / Stats)
 window.goToLocation = function(lat, lng, markerKey, lieuName) {
     closeNewsPopup();
-    
-    map.flyTo([lat, lng], 16, { duration: 1.5 });
-    
-    setTimeout(() => {
+    if (typeof closeExplorerPopup === 'function') closeExplorerPopup();
+    if (typeof closeStatsPopup === 'function') closeStatsPopup();
+
+    // Si le marqueur est masqué par un filtre actif, on réinitialise les filtres pour pouvoir l'afficher
+    if (markerKey && !window.allLeafletMarkers[markerKey] && allVisibleMarkers[markerKey]) {
+        if (typeof resetMapFilters === 'function') {
+            resetMapFilters();
+        }
+    }
+
+    const revealMarker = () => {
         const marker = window.allLeafletMarkers[markerKey];
+        const clusterGroup = markerToClusterGroup[markerKey];
         if (marker) {
-            marker.openPopup();
+            if (clusterGroup && typeof clusterGroup.zoomToShowLayer === 'function') {
+                clusterGroup.zoomToShowLayer(marker, () => {
+                    marker.openPopup();
+                });
+            } else {
+                marker.openPopup();
+            }
         } else {
             console.warn("Marker non trouvé sur la carte (peut-être filtré ?)");
             L.popup()
@@ -1993,7 +2167,18 @@ window.goToLocation = function(lat, lng, markerKey, lieuName) {
                 .setContent(`<b>${escapeHTML(lieuName || 'Lieu')}</b><br>Ce marqueur n'est pas affiché actuellement.`)
                 .openOn(map);
         }
-    }, 1600);
+    };
+
+    map.flyTo([lat, lng], 16, { duration: 1.2 });
+
+    let revealed = false;
+    const triggerReveal = () => {
+        if (revealed) return;
+        revealed = true;
+        revealMarker();
+    };
+    map.once('moveend', triggerReveal);
+    setTimeout(triggerReveal, 1350);
 };
 
 // 4. Action : Tout effacer
@@ -2008,6 +2193,13 @@ function clearAllNotifications() {
 // 5. FONCTION D'ENVOI (Appelée quand on crée un marker)
 async function notifyFriendsOfNewMarker(markerData, markerKey) {
     if (!window.auth || !window.auth.currentUser) return;
+
+    const visibility = markerData.visibility || 'friends';
+    if (visibility === 'private') {
+        console.log("Marqueur privé : aucune notification envoyée.");
+        return;
+    }
+
     const currentUser = window.auth.currentUser;
     const friendsRef = ref(db, `friendships/${currentUser.uid}`);
     
@@ -2017,10 +2209,14 @@ async function notifyFriendsOfNewMarker(markerData, markerKey) {
     const relations = snapshot.val();
     const myName = (userProfileMap[currentUser.uid] && userProfileMap[currentUser.uid].displayName) || currentUser.displayName || 'Un ami';
     const lieu = markerData.lieu || "un lieu mystère";
+    const allowedSelectedSet = new Set(normalizeAllowedFriends(markerData.allowed_friends));
 
     const phrase = getRandomPhrase();
     for (const friendId in relations) {
         if (relations[friendId] === "friends") {
+            if (visibility === 'selected' && !allowedSelectedSet.has(friendId)) {
+                continue;
+            }
             const notifRef = push(ref(db, `notifications/${friendId}`));
             
             set(notifRef, {
@@ -2104,4 +2300,961 @@ async function notifyOwnerOfComment(markerKey, commentText) {
     });
     
     console.log(`Notif de commentaire envoyée au créateur (${ownerId})`);
+}
+
+// =================================================
+// == POSITIONS DYNAMIQUES & CONFIDENTIALITÉ ==
+// =================================================
+
+function renderPositionsPicker() {
+    const ul = document.getElementById("positions");
+    if (ul) {
+        ul.innerHTML = POSITIONS_CONFIG.map(pos => `
+            <li>
+                <input type="checkbox" class="cb" id="${escapeHTML(pos.id)}" />
+                <label for="${escapeHTML(pos.id)}" title="${escapeHTML(pos.title)}">
+                    <img src="${escapeHTML(pos.icon)}" alt="${escapeHTML(pos.short)}" />
+                    <span class="pos-label">${escapeHTML(pos.short)}</span>
+                </label>
+            </li>
+        `).join('');
+    }
+
+    const filterPosSelect = document.getElementById("filter-position");
+    if (filterPosSelect) {
+        const previousVal = filterPosSelect.value || 'all';
+        filterPosSelect.innerHTML = `<option value="all">🤸 Toutes les positions</option>` +
+            POSITIONS_CONFIG.map(pos => `<option value="${escapeHTML(pos.id)}">${escapeHTML(pos.short)}</option>`).join('');
+        if (Array.from(filterPosSelect.options).some(o => o.value === previousVal)) {
+            filterPosSelect.value = previousVal;
+        }
+    }
+}
+
+function normalizeAllowedFriends(raw) {
+    if (Array.isArray(raw)) {
+        return raw.filter(Boolean);
+    }
+    if (raw && typeof raw === 'object') {
+        return Object.keys(raw).filter(uid => Boolean(raw[uid]));
+    }
+    return [];
+}
+
+function canUserSeeMarker(markerData, currentUserId, isAdmin) {
+    if (!markerData) return false;
+    const visibility = markerData.visibility || 'friends';
+    if (markerData.creator_id === currentUserId) return true;
+    if (visibility === 'private') return false;
+    if (visibility === 'selected') {
+        const allowed = normalizeAllowedFriends(markerData.allowed_friends);
+        return isAdmin || allowed.includes(currentUserId);
+    }
+    return isAdmin || currentFriendIds.has(markerData.creator_id);
+}
+
+function populateAllowedFriendsPicker(selectedIds) {
+    const container = document.getElementById("allowed-friends-list");
+    if (!container) return;
+
+    const selectedSet = new Set(normalizeAllowedFriends(selectedIds));
+    const friendUids = Array.from(currentFriendIds).sort((a, b) => {
+        const nameA = (userProfileMap[a] && userProfileMap[a].displayName) || 'Ami';
+        const nameB = (userProfileMap[b] && userProfileMap[b].displayName) || 'Ami';
+        return nameA.localeCompare(nameB, 'fr', { sensitivity: 'base' });
+    });
+
+    if (friendUids.length === 0) {
+        container.innerHTML = `<p class="empty-hint">Aucun ami accepté pour le moment.</p>`;
+        return;
+    }
+
+    container.innerHTML = friendUids.map(uid => {
+        const profile = userProfileMap[uid] || {};
+        const name = profile.displayName || 'Ami';
+        const checked = selectedSet.has(uid) ? 'checked' : '';
+        return `
+            <label class="allowed-friend-option">
+                <input type="checkbox" value="${escapeHTML(uid)}" ${checked}>
+                <span>${escapeHTML(name)}</span>
+            </label>
+        `;
+    }).join('');
+}
+
+function getSelectedAllowedFriends() {
+    const container = document.getElementById("allowed-friends-list");
+    if (!container) return [];
+    return Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+}
+
+function onVisibilityChange() {
+    const select = document.getElementById("marker-visibility");
+    const picker = document.getElementById("allowed-friends-picker");
+    if (!select || !picker) return;
+    picker.style.display = (select.value === 'selected') ? 'block' : 'none';
+}
+
+// =================================================
+// == DÉTECTION AUTOMATIQUE DU LIEU (NOMINATIM) ==
+// =================================================
+
+function formatNominatimPlace(data) {
+    if (!data) return '';
+    const addr = data.address || {};
+    const road = [addr.house_number, addr.road].filter(Boolean).join(' ')
+        || addr.pedestrian || addr.footway || addr.path || addr.cycleway || addr.square || '';
+    const venue = data.name || addr.amenity || addr.tourism || addr.leisure || addr.hotel || addr.building || addr.park || '';
+    const area = addr.neighbourhood || addr.suburb || addr.quarter || '';
+    const city = addr.city || addr.town || addr.village || addr.municipality || '';
+
+    const parts = [];
+    if (venue && venue !== road && venue !== city) {
+        parts.push(venue);
+    }
+    if (road) {
+        parts.push(road);
+    } else if (area && area !== city) {
+        parts.push(area);
+    }
+    if (city) {
+        parts.push(city);
+    }
+
+    const deduped = parts.filter((item, idx) => item && parts.indexOf(item) === idx);
+    if (deduped.length > 0) {
+        return deduped.join(', ');
+    }
+    if (data.display_name) {
+        return String(data.display_name).split(',').slice(0, 2).map(s => s.trim()).filter(Boolean).join(', ');
+    }
+    return '';
+}
+
+async function detectPlaceName(lat, lng, force = false) {
+    const lieuInput = document.getElementById("lieu");
+    const statusEl = document.getElementById("lieu-geo-status");
+    if (!lieuInput) return;
+    if (!force && lieuManuallyEdited) return;
+
+    if (reverseGeoAbortController) {
+        try { reverseGeoAbortController.abort(); } catch (e) { /* ignore */ }
+    }
+
+    const controller = new AbortController();
+    reverseGeoAbortController = controller;
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+    }, 5500);
+
+    if (statusEl) {
+        statusEl.textContent = "Détection de l'adresse en cours...";
+    }
+
+    try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=fr&zoom=18`;
+        const response = await fetch(url, {
+            signal: controller.signal,
+            headers: { 'Accept': 'application/json' }
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!force && lieuManuallyEdited) {
+            if (statusEl) statusEl.textContent = "";
+            return;
+        }
+
+        const placeText = formatNominatimPlace(data);
+        if (placeText) {
+            lieuInput.value = placeText;
+            lieuManuallyEdited = false;
+            if (statusEl) statusEl.textContent = "Adresse détectée automatiquement (modifiable)";
+        } else if (statusEl) {
+            statusEl.textContent = "Adresse introuvable, saisis le lieu manuellement.";
+        }
+    } catch (err) {
+        if (err && err.name === 'AbortError' && !timedOut) {
+            return;
+        }
+        if (statusEl) {
+            statusEl.textContent = timedOut
+                ? "Délai dépassé : saisis le lieu manuellement."
+                : "Détection auto indisponible : saisis le lieu manuellement.";
+        }
+    } finally {
+        clearTimeout(timeoutId);
+        if (reverseGeoAbortController === controller) {
+            reverseGeoAbortController = null;
+        }
+    }
+}
+
+function triggerManualReverseGeocode() {
+    let lat = null;
+    let lng = null;
+    if (tempMarker) {
+        const ll = tempMarker.getLatLng();
+        lat = ll.lat;
+        lng = ll.lng;
+    } else if (currentEditingPosition && currentEditingPosition.length >= 2) {
+        lat = currentEditingPosition[0];
+        lng = currentEditingPosition[1];
+    }
+
+    if (lat === null || lng === null) {
+        const statusEl = document.getElementById("lieu-geo-status");
+        if (statusEl) statusEl.textContent = "Position introuvable pour détecter l'adresse.";
+        return;
+    }
+
+    lieuManuallyEdited = false;
+    detectPlaceName(lat, lng, true);
+}
+
+// =================================================
+// == CLUSTERING PAR PERSONNE & FILTRES CARTE ==
+// =================================================
+
+function getUserAccentColor(userProfile) {
+    const colorKey = (userProfile && userProfile.chosen_color) || "google";
+    return ICON_HEX_COLORS[colorKey] || "#5c6bc0";
+}
+
+function getContrastTextColor(colorKey) {
+    if (colorKey === "yellow" || colorKey === "lightblue" || colorKey === "lightgreen") {
+        return "#111111";
+    }
+    return "#ffffff";
+}
+
+function clearMapMarkers() {
+    Object.values(userClusterGroups).forEach(group => {
+        if (group && map.hasLayer(group)) {
+            map.removeLayer(group);
+        }
+    });
+    userClusterGroups = {};
+    markerToClusterGroup = {};
+    window.allLeafletMarkers = {};
+
+    map.eachLayer(layer => {
+        if (layer instanceof L.Marker && layer !== tempMarker && layer !== locationMarker) {
+            map.removeLayer(layer);
+        }
+    });
+}
+
+function createPersonClusterGroup(creatorId) {
+    if (typeof L.markerClusterGroup !== 'function') {
+        return L.layerGroup();
+    }
+
+    return L.markerClusterGroup({
+        maxClusterRadius: 48,
+        spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false,
+        zoomToBoundsOnClick: true,
+        iconCreateFunction: function(cluster) {
+            const profile = userProfileMap[creatorId] || {};
+            const colorKey = profile.chosen_color || "google";
+            const hex = getUserAccentColor(profile);
+            const count = cluster.getChildCount();
+
+            if (colorKey === "google") {
+                const photoToUse = profile.photoURL || null;
+                const proxyImageURL = photoToUse
+                    ? `https://images.weserv.nl/?url=${encodeURIComponent(photoToUse)}&w=80&h=80&t=circle`
+                    : './icons_map/default-avatar.png';
+
+                return L.divIcon({
+                    html: `
+                        <div class="person-cluster-wrapper is-avatar" style="border-color: ${hex};">
+                            <img src="${proxyImageURL}" referrerpolicy="no-referrer" class="person-cluster-avatar" onerror="this.src='./icons_map/default-avatar.png'">
+                            <span class="person-cluster-count" style="background-color: ${hex};">${count}</span>
+                        </div>
+                    `,
+                    className: 'person-cluster-container',
+                    iconSize: [44, 44],
+                    iconAnchor: [22, 22]
+                });
+            }
+
+            const textColor = getContrastTextColor(colorKey);
+            return L.divIcon({
+                html: `
+                    <div class="person-cluster-wrapper">
+                        <div class="person-cluster-icon" style="background-color: ${hex}; color: ${textColor};">
+                            ${count}
+                        </div>
+                    </div>
+                `,
+                className: 'person-cluster-container',
+                iconSize: [38, 38],
+                iconAnchor: [19, 19]
+            });
+        }
+    });
+}
+
+function populateFilterPersonSelect() {
+    const select = document.getElementById("filter-person");
+    if (!select || !window.auth || !window.auth.currentUser) return;
+
+    const currentUserId = window.auth.currentUser.uid;
+    const prevValue = activeFilters.person || 'all';
+    const personIds = new Set();
+
+    currentFriendIds.forEach(uid => {
+        if (uid !== currentUserId) personIds.add(uid);
+    });
+    Object.values(allVisibleMarkers).forEach(m => {
+        if (m && m.creator_id && m.creator_id !== currentUserId) {
+            personIds.add(m.creator_id);
+        }
+    });
+
+    const sortedUids = Array.from(personIds).sort((a, b) => {
+        const nameA = (userProfileMap[a] && userProfileMap[a].displayName) || 'Utilisateur';
+        const nameB = (userProfileMap[b] && userProfileMap[b].displayName) || 'Utilisateur';
+        return nameA.localeCompare(nameB, 'fr', { sensitivity: 'base' });
+    });
+
+    let html = `<option value="all">👥 Tout le monde</option><option value="me">👤 Moi uniquement</option>`;
+    sortedUids.forEach(uid => {
+        const name = (userProfileMap[uid] && userProfileMap[uid].displayName) || 'Utilisateur';
+        html += `<option value="${escapeHTML(uid)}">${escapeHTML(name)}</option>`;
+    });
+    select.innerHTML = html;
+
+    if (Array.from(select.options).some(o => o.value === prevValue)) {
+        select.value = prevValue;
+    } else {
+        select.value = 'all';
+        activeFilters.person = 'all';
+    }
+}
+
+function getFilteredMarkerEntries() {
+    const currentUserId = window.auth && window.auth.currentUser ? window.auth.currentUser.uid : '';
+    const searchLower = (activeFilters.search || '').trim().toLowerCase();
+    const now = new Date();
+    const currentYear = String(now.getFullYear());
+    const lastYear = String(now.getFullYear() - 1);
+
+    const cutoff30 = new Date(now);
+    cutoff30.setDate(cutoff30.getDate() - 30);
+    const cutoff30Str = cutoff30.toISOString().slice(0, 10);
+
+    const cutoff6m = new Date(now);
+    cutoff6m.setMonth(cutoff6m.getMonth() - 6);
+    const cutoff6mStr = cutoff6m.toISOString().slice(0, 10);
+
+    const entries = Object.entries(allVisibleMarkers).filter(([, data]) => {
+        if (!data) return false;
+
+        if (activeFilters.person === 'me') {
+            if (data.creator_id !== currentUserId) return false;
+        } else if (activeFilters.person !== 'all') {
+            if (data.creator_id !== activeFilters.person) return false;
+        }
+
+        if (activeFilters.minRating > 0) {
+            const noteNum = Number(data.note);
+            if (!Number.isFinite(noteNum) || noteNum < activeFilters.minRating) return false;
+        }
+
+        if (activeFilters.position !== 'all') {
+            if (!Array.isArray(data.positions) || !data.positions.includes(activeFilters.position)) return false;
+        }
+
+        if (activeFilters.period !== 'all') {
+            const dateStr = data.date || '';
+            if (!dateStr) return false;
+            if (activeFilters.period === '30d' && dateStr < cutoff30Str) return false;
+            if (activeFilters.period === '6m' && dateStr < cutoff6mStr) return false;
+            if (activeFilters.period === 'year' && !dateStr.startsWith(currentYear)) return false;
+            if (activeFilters.period === 'last-year' && !dateStr.startsWith(lastYear)) return false;
+        }
+
+        if (searchLower) {
+            const creatorName = (userProfileMap[data.creator_id] && userProfileMap[data.creator_id].displayName) || '';
+            const posNames = Array.isArray(data.positions)
+                ? data.positions.map(pid => (POSITION_MAP[pid] ? `${POSITION_MAP[pid].short} ${POSITION_MAP[pid].title}` : pid)).join(' ')
+                : '';
+            const haystack = `${data.lieu || ''} ${data.commentaires || ''} ${creatorName} ${posNames}`.toLowerCase();
+            if (!haystack.includes(searchLower)) return false;
+        }
+
+        return true;
+    });
+
+    entries.sort(([, a], [, b]) => {
+        if (activeFilters.sort === 'rating-desc') {
+            const na = Number.isFinite(Number(a.note)) ? Number(a.note) : -1;
+            const nb = Number.isFinite(Number(b.note)) ? Number(b.note) : -1;
+            if (nb !== na) return nb - na;
+            return (b.date || '').localeCompare(a.date || '');
+        }
+        if (activeFilters.sort === 'place-asc') {
+            return (a.lieu || '').localeCompare(b.lieu || '', 'fr', { sensitivity: 'base' });
+        }
+        return (b.date || '').localeCompare(a.date || '');
+    });
+
+    return entries;
+}
+
+function getActiveFilterCount() {
+    let count = 0;
+    if ((activeFilters.search || '').trim()) count++;
+    if (activeFilters.person !== 'all') count++;
+    if (activeFilters.minRating > 0) count++;
+    if (activeFilters.position !== 'all') count++;
+    if (activeFilters.period !== 'all') count++;
+    return count;
+}
+
+function updateFilterIndicators(visibleCount) {
+    const count = getActiveFilterCount();
+    const badge = document.getElementById("filter-active-badge");
+    const banner = document.getElementById("active-filter-banner");
+    const bannerText = document.getElementById("active-filter-text");
+    const isSignedIn = Boolean(window.auth && window.auth.currentUser);
+
+    if (badge) {
+        if (count > 0 && isSignedIn) {
+            badge.innerText = count;
+            badge.style.display = 'flex';
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+
+    if (banner && bannerText) {
+        if (count > 0 && isSignedIn) {
+            const parts = [];
+            if (activeFilters.person === 'me') {
+                parts.push('Moi');
+            } else if (activeFilters.person !== 'all') {
+                const name = (userProfileMap[activeFilters.person] && userProfileMap[activeFilters.person].displayName) || 'Ami';
+                parts.push(name);
+            }
+            if (activeFilters.minRating > 0) parts.push(`≥ ${activeFilters.minRating}/10`);
+            if (activeFilters.position !== 'all' && POSITION_MAP[activeFilters.position]) {
+                parts.push(POSITION_MAP[activeFilters.position].short);
+            }
+            if (activeFilters.period !== 'all') {
+                const pLabels = { '30d': '30j', '6m': '6 mois', 'year': 'Cette année', 'last-year': 'An dernier' };
+                parts.push(pLabels[activeFilters.period] || activeFilters.period);
+            }
+            if ((activeFilters.search || '').trim()) parts.push(`"${activeFilters.search.trim()}"`);
+
+            const suffix = `${visibleCount} spot${visibleCount > 1 ? 's' : ''}`;
+            bannerText.textContent = `Filtres (${parts.join(' · ')}) — ${suffix}`;
+            banner.style.display = 'flex';
+        } else {
+            banner.style.display = 'none';
+        }
+    }
+}
+
+function separateOverlappingPersonClusters() {
+    const wrappers = Array.from(document.querySelectorAll('.person-cluster-wrapper'));
+    wrappers.forEach(w => {
+        w.style.setProperty('--dx', '0px');
+        w.style.setProperty('--dy', '0px');
+    });
+
+    const containers = Array.from(document.querySelectorAll('.person-cluster-container'));
+    if (containers.length < 2) return;
+
+    const items = containers.map(el => {
+        const rect = el.getBoundingClientRect();
+        return {
+            el,
+            wrapper: el.querySelector('.person-cluster-wrapper'),
+            cx: rect.left + rect.width / 2,
+            cy: rect.top + rect.height / 2,
+            visited: false
+        };
+    }).filter(item => item.wrapper && (item.cx !== 0 || item.cy !== 0));
+
+    for (let i = 0; i < items.length; i++) {
+        if (items[i].visited) continue;
+        const group = [items[i]];
+        items[i].visited = true;
+
+        for (let j = i + 1; j < items.length; j++) {
+            if (items[j].visited) continue;
+            const dist = Math.hypot(items[j].cx - items[i].cx, items[j].cy - items[i].cy);
+            if (dist < 30) {
+                group.push(items[j]);
+                items[j].visited = true;
+            }
+        }
+
+        if (group.length === 2) {
+            group[0].wrapper.style.setProperty('--dx', '-20px');
+            group[1].wrapper.style.setProperty('--dx', '20px');
+        } else if (group.length >= 3) {
+            const radius = 24;
+            group.forEach((item, idx) => {
+                const angle = (2 * Math.PI * idx) / group.length - Math.PI / 2;
+                item.wrapper.style.setProperty('--dx', `${Math.round(Math.cos(angle) * radius)}px`);
+                item.wrapper.style.setProperty('--dy', `${Math.round(Math.sin(angle) * radius)}px`);
+            });
+        }
+    }
+}
+
+function renderFilteredMarkers() {
+    clearMapMarkers();
+
+    const filteredEntries = getFilteredMarkerEntries();
+    filteredEntries.forEach(([key, markerData]) => {
+        const creatorProfile = userProfileMap[markerData.creator_id];
+        if (!creatorProfile) return;
+
+        const position = markerData.position;
+        if (!position || position.length < 2) return;
+
+        const creatorId = markerData.creator_id;
+        if (!userClusterGroups[creatorId]) {
+            userClusterGroups[creatorId] = createPersonClusterGroup(creatorId);
+            userClusterGroups[creatorId].addTo(map);
+        }
+
+        const finalPopupContent = getPopupContent(markerData, creatorProfile, key, markerData.allComments || {});
+        const markerIcon = createProfileIcon(creatorProfile);
+
+        const marker = L.marker(position, { icon: markerIcon });
+        marker.options.key = key;
+        marker.bindPopup(finalPopupContent);
+
+        userClusterGroups[creatorId].addLayer(marker);
+        window.allLeafletMarkers[key] = marker;
+        markerToClusterGroup[key] = userClusterGroups[creatorId];
+    });
+
+    updateFilterIndicators(filteredEntries.length);
+
+    if (document.getElementById("explorer-popup") && document.getElementById("explorer-popup").classList.contains("active")) {
+        renderSpotsList();
+    }
+    if (document.getElementById("stats-popup") && document.getElementById("stats-popup").classList.contains("active")) {
+        renderMyStats();
+        renderLeaderboard();
+    }
+
+    setTimeout(separateOverlappingPersonClusters, 180);
+}
+
+// =================================================
+// == EXPLORER & LISTE FILTRABLE ==
+// =================================================
+
+function openExplorerPopup() {
+    if (!window.auth || !window.auth.currentUser) return;
+    document.getElementById("explorer-popup").classList.add("active");
+    document.getElementById("overlay").classList.add("show");
+    document.querySelector('#map').style.pointerEvents = 'none';
+    renderSpotsList();
+}
+
+function closeExplorerPopup() {
+    const popup = document.getElementById("explorer-popup");
+    if (!popup || !popup.classList.contains("active")) return;
+    popup.classList.remove("active");
+    document.getElementById("overlay").classList.remove("show");
+    document.querySelector('#map').style.pointerEvents = 'auto';
+}
+
+function applyMapFilters() {
+    const searchEl = document.getElementById("filter-search");
+    const personEl = document.getElementById("filter-person");
+    const minRatingEl = document.getElementById("filter-min-rating");
+    const posEl = document.getElementById("filter-position");
+    const periodEl = document.getElementById("filter-period");
+    const sortEl = document.getElementById("filter-sort");
+
+    activeFilters.search = searchEl ? searchEl.value : '';
+    activeFilters.person = personEl ? personEl.value : 'all';
+    const rawRating = minRatingEl ? minRatingEl.value : 'all';
+    activeFilters.minRating = rawRating === 'all' ? 0 : (Number(rawRating) || 0);
+    activeFilters.position = posEl ? posEl.value : 'all';
+    activeFilters.period = periodEl ? periodEl.value : 'all';
+    activeFilters.sort = sortEl ? sortEl.value : 'date-desc';
+
+    renderFilteredMarkers();
+}
+
+function resetMapFilters() {
+    activeFilters = {
+        search: '',
+        person: 'all',
+        minRating: 0,
+        position: 'all',
+        period: 'all',
+        sort: 'date-desc'
+    };
+
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+    };
+    setVal("filter-search", '');
+    setVal("filter-person", 'all');
+    setVal("filter-min-rating", 'all');
+    setVal("filter-position", 'all');
+    setVal("filter-period", 'all');
+    setVal("filter-sort", 'date-desc');
+
+    renderFilteredMarkers();
+}
+
+function renderSpotsList() {
+    const listContainer = document.getElementById("explorer-spots-list");
+    const countEl = document.getElementById("explorer-results-count");
+    if (!listContainer) return;
+
+    const entries = getFilteredMarkerEntries();
+    if (countEl) {
+        countEl.textContent = `${entries.length} spot${entries.length > 1 ? 's' : ''}`;
+    }
+
+    if (entries.length === 0) {
+        listContainer.innerHTML = `<p class="empty-hint" style="text-align: center; padding: 24px 10px;">Aucun spot ne correspond à ces filtres.</p>`;
+        return;
+    }
+
+    const noteEmojis = {
+        "1": "🤮", "2": "🫥", "3": "🥱", "4": "🙃", "5": "😏",
+        "6": "😋", "7": "🥴", "8": "😍", "9": "😈", "10": "🥵"
+    };
+
+    listContainer.innerHTML = entries.map(([key, data]) => {
+        const profile = userProfileMap[data.creator_id] || {};
+        const creatorName = profile.displayName || 'Utilisateur';
+        const accentColor = getUserAccentColor(profile);
+        const lieuText = (data.lieu || '').trim() || 'Lieu non précisé';
+        const dateText = formatFrenchDate(data.date) || 'Date inconnue';
+        const noteStr = String(data.note || 'none');
+        const noteBadge = (noteStr !== 'none' && noteEmojis[noteStr])
+            ? `${noteEmojis[noteStr]} ${escapeHTML(noteStr)}/10`
+            : '—';
+
+        const visibility = data.visibility || 'friends';
+        let privacyTag = '';
+        if (visibility === 'private') {
+            privacyTag = '<span class="spot-item-badge privacy">🔒 Privé</span>';
+        } else if (visibility === 'selected') {
+            privacyTag = '<span class="spot-item-badge privacy">👥 Restreint</span>';
+        }
+
+        const posIds = Array.isArray(data.positions) ? data.positions : [];
+        const posPreview = posIds.slice(0, 4).map(pid => {
+            const p = POSITION_MAP[pid];
+            return p ? `<img src="${escapeHTML(p.icon)}" alt="${escapeHTML(p.short)}" title="${escapeHTML(p.short)}" class="stat-pos-icon">` : '';
+        }).join('');
+        const extraPos = posIds.length > 4 ? `<span class="spot-item-extra">+${posIds.length - 4}</span>` : '';
+
+        const lat = data.position && data.position[0];
+        const lng = data.position && data.position[1];
+        const safeKey = escapeHTML(key);
+        const safeLieu = escapeHTML(lieuText);
+
+        return `
+            <button type="button" class="spot-list-item" data-lat="${escapeHTML(lat)}" data-lng="${escapeHTML(lng)}" data-key="${safeKey}" data-lieu="${safeLieu}" onclick="goToLocation(Number(this.dataset.lat), Number(this.dataset.lng), this.dataset.key, this.dataset.lieu)">
+                <div class="spot-item-top">
+                    <span class="spot-creator-pill">
+                        <span class="spot-color-dot" style="background-color: ${accentColor};"></span>
+                        ${escapeHTML(creatorName)}
+                    </span>
+                    <span class="spot-item-date">${dateText}</span>
+                </div>
+                <div class="spot-item-title">${safeLieu}</div>
+                <div class="spot-item-meta">
+                    <span class="spot-item-badge rating">${noteBadge}</span>
+                    ${privacyTag}
+                    <span class="spot-item-positions">${posPreview}${extraPos}</span>
+                </div>
+            </button>
+        `;
+    }).join('');
+}
+
+// =================================================
+// == STATISTIQUES & CLASSEMENT AMICAL ==
+// =================================================
+
+function openStatsPopup() {
+    if (!window.auth || !window.auth.currentUser) return;
+    document.getElementById("stats-popup").classList.add("active");
+    document.getElementById("overlay").classList.add("show");
+    document.querySelector('#map').style.pointerEvents = 'none';
+    renderMyStats();
+    renderLeaderboard();
+}
+
+function closeStatsPopup() {
+    const popup = document.getElementById("stats-popup");
+    if (!popup || !popup.classList.contains("active")) return;
+    popup.classList.remove("active");
+    document.getElementById("overlay").classList.remove("show");
+    document.querySelector('#map').style.pointerEvents = 'auto';
+}
+
+function switchStatsTab(tabName) {
+    document.querySelectorAll('#stats-popup .stats-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    const mePanel = document.getElementById("stats-tab-me");
+    const lbPanel = document.getElementById("stats-tab-leaderboard");
+    if (mePanel) mePanel.style.display = (tabName === 'me') ? 'block' : 'none';
+    if (lbPanel) lbPanel.style.display = (tabName === 'leaderboard') ? 'block' : 'none';
+}
+
+function setLeaderboardSort(sortKey) {
+    leaderboardSortBy = sortKey;
+    document.querySelectorAll('#stats-tab-leaderboard .lb-sort-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.sort === sortKey);
+    });
+    renderLeaderboard();
+}
+
+function computeUserStats(uid, entries) {
+    const userEntries = entries.filter(([, m]) => m && m.creator_id === uid);
+    const totalSpots = userEntries.length;
+    let ratingSum = 0;
+    let ratedCount = 0;
+    const distinctPositions = new Set();
+    const posCounts = {};
+    let bestSpot = null;
+    let bestNote = -1;
+    let latestSpot = null;
+    let latestDate = '';
+
+    userEntries.forEach(([key, m]) => {
+        const noteNum = Number(m.note);
+        if (Number.isFinite(noteNum) && noteNum > 0) {
+            ratingSum += noteNum;
+            ratedCount++;
+            if (noteNum > bestNote || (noteNum === bestNote && (m.date || '') > ((bestSpot && bestSpot.data.date) || ''))) {
+                bestNote = noteNum;
+                bestSpot = { key, data: m };
+            }
+        }
+        const dateStr = m.date || '';
+        if (!latestSpot || dateStr > latestDate) {
+            latestDate = dateStr;
+            latestSpot = { key, data: m };
+        }
+        if (Array.isArray(m.positions)) {
+            m.positions.forEach(pid => {
+                if (POSITION_MAP[pid]) {
+                    distinctPositions.add(pid);
+                    posCounts[pid] = (posCounts[pid] || 0) + 1;
+                }
+            });
+        }
+    });
+
+    const avgRatingNum = ratedCount > 0 ? (ratingSum / ratedCount) : null;
+    return {
+        uid,
+        totalSpots,
+        ratedCount,
+        avgRatingNum,
+        avgRatingLabel: avgRatingNum !== null ? avgRatingNum.toFixed(1) : '—',
+        distinctPositionsCount: distinctPositions.size,
+        posCounts,
+        bestSpot,
+        latestSpot
+    };
+}
+
+function renderMyStats() {
+    const container = document.getElementById("stats-tab-me");
+    if (!container || !window.auth || !window.auth.currentUser) return;
+
+    const uid = window.auth.currentUser.uid;
+    const entries = Object.entries(allVisibleMarkers);
+    const stats = computeUserStats(uid, entries);
+
+    const kpisHTML = `
+        <div class="stats-kpi-grid">
+            <div class="stat-card">
+                <div class="stat-kpi-value">${stats.totalSpots}</div>
+                <div class="stat-kpi-label">Mes spots</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-kpi-value">${stats.avgRatingLabel}${stats.avgRatingNum !== null ? '/10' : ''}</div>
+                <div class="stat-kpi-label">Note moyenne</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-kpi-value">${stats.distinctPositionsCount}/${POSITIONS_CONFIG.length - 1}</div>
+                <div class="stat-kpi-label">Positions testées</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-kpi-value">${currentFriendIds.size}</div>
+                <div class="stat-kpi-label">Amis connectés</div>
+            </div>
+        </div>
+    `;
+
+    const topPositions = Object.entries(stats.posCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+    let topPosHTML = `<p class="header_popup">Top positions</p>`;
+    if (topPositions.length === 0) {
+        topPosHTML += `<p class="empty-hint">Ajoute des spots avec des positions pour voir ton classement perso.</p>`;
+    } else {
+        const maxCount = topPositions[0][1];
+        topPosHTML += `<div class="top-positions-list">` + topPositions.map(([pid, count]) => {
+            const p = POSITION_MAP[pid];
+            const pct = Math.round((count / maxCount) * 100);
+            return `
+                <div class="top-pos-row">
+                    <img src="${escapeHTML(p.icon)}" alt="${escapeHTML(p.short)}" class="stat-pos-icon">
+                    <div class="top-pos-info">
+                        <div class="top-pos-label-row">
+                            <span>${escapeHTML(p.short)}</span>
+                            <span class="top-pos-count">${count}×</span>
+                        </div>
+                        <div class="top-pos-bar-track">
+                            <div class="top-pos-bar" style="width: ${pct}%;"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('') + `</div>`;
+    }
+
+    const buildHighlightCard = (title, spotObj, badgeText) => {
+        if (!spotObj) return '';
+        const d = spotObj.data;
+        const lat = d.position && d.position[0];
+        const lng = d.position && d.position[1];
+        const lieu = (d.lieu || '').trim() || 'Lieu non précisé';
+        return `
+            <button type="button" class="stat-highlight-card" data-lat="${escapeHTML(lat)}" data-lng="${escapeHTML(lng)}" data-key="${escapeHTML(spotObj.key)}" data-lieu="${escapeHTML(lieu)}" onclick="goToLocation(Number(this.dataset.lat), Number(this.dataset.lng), this.dataset.key, this.dataset.lieu)">
+                <div class="stat-highlight-head">
+                    <span>${title}</span>
+                    <span class="spot-item-badge rating">${badgeText}</span>
+                </div>
+                <div class="stat-highlight-place">${escapeHTML(lieu)}</div>
+                <div class="stat-highlight-date">${formatFrenchDate(d.date)}</div>
+            </button>
+        `;
+    };
+
+    const highlightsHTML = (stats.bestSpot || stats.latestSpot) ? `
+        <p class="header_popup">Temps forts</p>
+        <div class="stats-highlights">
+            ${stats.bestSpot ? buildHighlightCard('🏆 Meilleur souvenir', stats.bestSpot, `${escapeHTML(stats.bestSpot.data.note)}/10`) : ''}
+            ${stats.latestSpot ? buildHighlightCard('🕒 Dernier ajout', stats.latestSpot, formatFrenchDate(stats.latestSpot.data.date) || 'Récent') : ''}
+        </div>
+    ` : '';
+
+    container.innerHTML = kpisHTML + topPosHTML + highlightsHTML;
+}
+
+function renderLeaderboard() {
+    const container = document.getElementById("leaderboard-list");
+    if (!container || !window.auth || !window.auth.currentUser) return;
+
+    const currentUserId = window.auth.currentUser.uid;
+    const entries = Object.entries(allVisibleMarkers);
+    const participants = new Set([currentUserId, ...currentFriendIds]);
+    entries.forEach(([, m]) => {
+        if (m && m.creator_id) participants.add(m.creator_id);
+    });
+
+    const rows = Array.from(participants)
+        .filter(uid => userProfileMap[uid] || uid === currentUserId)
+        .map(uid => computeUserStats(uid, entries));
+
+    rows.sort((a, b) => {
+        if (leaderboardSortBy === 'avgRating') {
+            const ra = a.avgRatingNum !== null ? a.avgRatingNum : -1;
+            const rb = b.avgRatingNum !== null ? b.avgRatingNum : -1;
+            if (rb !== ra) return rb - ra;
+            return b.totalSpots - a.totalSpots;
+        }
+        if (leaderboardSortBy === 'positions') {
+            if (b.distinctPositionsCount !== a.distinctPositionsCount) {
+                return b.distinctPositionsCount - a.distinctPositionsCount;
+            }
+            return b.totalSpots - a.totalSpots;
+        }
+        if (b.totalSpots !== a.totalSpots) return b.totalSpots - a.totalSpots;
+        return (b.avgRatingNum || -1) - (a.avgRatingNum || -1);
+    });
+
+    if (rows.length === 0) {
+        container.innerHTML = `<p class="empty-hint" style="text-align: center; padding: 20px;">Aucune donnée disponible pour le classement.</p>`;
+        return;
+    }
+
+    const medals = ['🥇', '🥈', '🥉'];
+    container.innerHTML = rows.map((row, index) => {
+        const profile = userProfileMap[row.uid] || {};
+        const name = profile.displayName || (row.uid === currentUserId ? 'Moi' : 'Utilisateur');
+        const isMe = (row.uid === currentUserId);
+        const rankDisplay = index < 3 ? medals[index] : `#${index + 1}`;
+        const accentColor = getUserAccentColor(profile);
+        const colorKey = profile.chosen_color || 'google';
+
+        let avatarHTML = `<span class="lb-color-chip" style="background-color: ${accentColor};"></span>`;
+        if (colorKey === 'google') {
+            const proxyUrl = profile.photoURL
+                ? `https://images.weserv.nl/?url=${encodeURIComponent(profile.photoURL)}&w=64&h=64&t=circle`
+                : './icons_map/default-avatar.png';
+            avatarHTML = `<img src="${proxyUrl}" referrerpolicy="no-referrer" class="lb-avatar" onerror="this.src='./icons_map/default-avatar.png'">`;
+        }
+
+        return `
+            <button type="button" class="leaderboard-row${isMe ? ' is-me' : ''}" data-uid="${escapeHTML(row.uid)}" onclick="filterMapByPerson(this.dataset.uid)" title="Voir les spots de ${escapeHTML(name)} sur la carte">
+                <span class="lb-rank">${rankDisplay}</span>
+                ${avatarHTML}
+                <div class="lb-user-info">
+                    <div class="lb-name">${escapeHTML(name)}${isMe ? ' <span class="lb-me-tag">(Moi)</span>' : ''}</div>
+                    <div class="lb-metrics">
+                        <span>${row.totalSpots} spot${row.totalSpots > 1 ? 's' : ''}</span>
+                        <span>⭐ ${row.avgRatingLabel}${row.avgRatingNum !== null ? '/10' : ''}</span>
+                        <span>🤸 ${row.distinctPositionsCount} pos.</span>
+                    </div>
+                </div>
+            </button>
+        `;
+    }).join('');
+}
+
+function filterMapByPerson(uid) {
+    if (!window.auth || !window.auth.currentUser) return;
+    const currentUserId = window.auth.currentUser.uid;
+    activeFilters.person = (uid === currentUserId) ? 'me' : uid;
+
+    const personSelect = document.getElementById("filter-person");
+    if (personSelect) {
+        personSelect.value = activeFilters.person;
+    }
+
+    closeStatsPopup();
+    renderFilteredMarkers();
+
+    const visibleMarkers = Object.values(window.allLeafletMarkers);
+    if (visibleMarkers.length > 0) {
+        const bounds = L.latLngBounds(visibleMarkers.map(m => m.getLatLng()));
+        if (bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [55, 55], maxZoom: 15 });
+        }
+    }
 }

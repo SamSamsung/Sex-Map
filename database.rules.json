@@ -1,0 +1,46 @@
+{
+  "rules": {
+    "users": {
+      ".indexOn": ["displayName_lowercase"],
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && (auth.uid === $uid || auth.uid === 'dtbRFLH60vVn7T7czh3dZTVguck2')"
+      }
+    },
+    "friendships": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === 'dtbRFLH60vVn7T7czh3dZTVguck2')",
+        "$otherUid": {
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === $otherUid || auth.uid === 'dtbRFLH60vVn7T7czh3dZTVguck2')",
+          ".validate": "!newData.exists() || newData.val() === 'friends' || newData.val() === 'sent' || newData.val() === 'pending'"
+        }
+      }
+    },
+    "markers": {
+      ".read": "auth != null",
+      "$markerId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('creator_id').val() === auth.uid) || (data.exists() && (data.child('creator_id').val() === auth.uid || auth.uid === 'dtbRFLH60vVn7T7czh3dZTVguck2')))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['position', 'creator_id']) && (!newData.child('visibility').exists() || newData.child('visibility').val() === 'friends' || newData.child('visibility').val() === 'selected' || newData.child('visibility').val() === 'private'))"
+      }
+    },
+    "comments": {
+      ".read": "auth != null",
+      "$markerId": {
+        ".write": "auth != null && !newData.exists() && (root.child('markers/' + $markerId + '/creator_id').val() === auth.uid || auth.uid === 'dtbRFLH60vVn7T7czh3dZTVguck2')",
+        "$commentId": {
+          ".write": "auth != null && ((!data.exists() && newData.child('authorUid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('authorUid').val() === auth.uid || root.child('markers/' + $markerId + '/creator_id').val() === auth.uid || auth.uid === 'dtbRFLH60vVn7T7czh3dZTVguck2')))",
+          ".validate": "!newData.exists() || newData.hasChildren(['authorName', 'text', 'authorUid'])"
+        }
+      }
+    },
+    "notifications": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (auth.uid === $uid || auth.uid === 'dtbRFLH60vVn7T7czh3dZTVguck2')",
+        "$notifId": {
+          ".write": "auth != null && (auth.uid === $uid || (!data.exists() && newData.exists()))"
+        }
+      }
+    }
+  }
+}

@@ -10,6 +10,9 @@
     <link rel="stylesheet" href="./map.css"> <!-- On importe le document style.css pour  utiliser le css-->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" />
     <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
     <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
@@ -45,8 +48,23 @@
                 <p class="header_popup">Date</p>
                 <input id="date" type="date"/>
                 
-                <p class="header_popup">Lieu</p>
+                <div class="field-header-row">
+                    <p class="header_popup">Lieu</p>
+                    <button type="button" id="detect-lieu-btn" class="inline-action-btn" onclick="triggerManualReverseGeocode()" title="Détecter automatiquement l'adresse">📍 Détecter</button>
+                </div>
                 <textarea id="lieu" name="lieu" rows="2" cols="15" placeholder="Ex: Appartement, plage, hôtel..." style="resize: none;"></textarea>
+                <p id="lieu-geo-status" class="geo-status-hint"></p>
+
+                <p class="header_popup">Visibilité</p>
+                <select id="marker-visibility" class="form-select" onchange="onVisibilityChange()">
+                    <option value="friends">🌍 Tous mes amis</option>
+                    <option value="selected">👥 Amis choisis</option>
+                    <option value="private">🔒 Privé (moi uniquement)</option>
+                </select>
+                <div id="allowed-friends-picker" class="allowed-friends-picker" style="display: none;">
+                    <p class="picker-hint">Sélectionne qui peut voir ce spot :</p>
+                    <div id="allowed-friends-list"></div>
+                </div>
 
                 <div class="form-navigation">
                     <button type="button" class="verif_button" style="background-color: red;" onclick="pop_up_close()">Annuler</button>
@@ -56,50 +74,7 @@
             
             <div class="form-page" data-page="2">
                 <p class="header_popup">Position·s</p>
-                <ul id="positions">
-                    <li><input type="checkbox" id="doggy-style" class="cb"/>
-                        <label for="doggy-style" title="La levrette - Doggy style"><img src="icons_map/dog.png" alt="Levrette" /><span class="pos-label">Levrette</span></label>
-                    </li>
-                    <li><input type="checkbox" id="lazy-doggy-style" class="cb"/>
-                        <label for="lazy-doggy-style" title="L'union de l'éléphant (Levrette allongée) - The Lazy doggy style"><img src="icons_map/anal.png" alt="Allongée" /><span class="pos-label">Allongée</span></label>
-                    </li>
-                    <li><input type="checkbox" id="standing-doggy-style" class="cb"/>
-                        <label for="standing-doggy-style" title="La vache (levrette debout) - The Standing doggy style"><img src="icons_map/doggy.png" alt="Debout" /><span class="pos-label">Debout</span></label>
-                    </li>
-                    <li><input type="checkbox" id="missionary" class="cb" />
-                        <label for="missionary" title="Missionnaire - Missionary"><img src="icons_map/sex-2.png" alt="Missionnaire" /><span class="pos-label">Missionnaire</span></label>
-                    </li>
-                    <li><input type="checkbox" id="cowgirl" class="cb"/>
-                        <label for="cowgirl" title="L'andromaque - Cowgirl"><img src="icons_map/cowgirl.png" alt="Andromaque" /><span class="pos-label">Andromaque</span></label>
-                    </li>
-                    <li><input type="checkbox" id="cunnilingus" class="cb" />
-                        <label for="cunnilingus" title="Le cunnilingus - The cunnilingus"><img src="icons_map/licking.png" alt="Cunnilingus" /><span class="pos-label">Cunnilingus</span></label>
-                    </li>
-                    <li><input type="checkbox" id="blowjob" class="cb"/>
-                        <label for="blowjob" title="La fellation - The Blowjob"><img src="icons_map/oral-sex-2.png" alt="Fellation" /><span class="pos-label">Fellation</span></label>
-                    </li>
-                    <li><input type="checkbox" id="lazy-blowjob" class="cb"/>
-                        <label for="lazy-blowjob" title="La fellation allongée - The lazy Blowjob"><img src="icons_map/oral-sex.png" alt="Fell. allongée" /><span class="pos-label">Fell. allongée</span></label>
-                    </li>
-                    <li><input type="checkbox" id="upstanding-citizen" class="cb" />
-                        <label for="upstanding-citizen" title="L'Homme debout - The Upstanding citizen"><img src="icons_map/front.png" alt="Debout face" /><span class="pos-label">Debout face</span></label>
-                    </li>
-                    <li><input type="checkbox" id="reversed-cowgirl" class="cb"/>
-                        <label for="reversed-cowgirl" title="L'andromaque inversée - Reversed cowgirl"><img src="icons_map/back.png" alt="Inversée" /><span class="pos-label">Inversée</span></label>
-                    </li>
-                    <li><input type="checkbox" id="leapfrog" class="cb" />
-                        <label for="leapfrog" title="La grenouille à la nage - The Leapfrog"><img src="icons_map/back (1).png" alt="Grenouille" /><span class="pos-label">Grenouille</span></label>
-                    </li>
-                    <li><input type="checkbox" id="69" class="cb"/>
-                        <label for="69" title="Le 69"><img src="icons_map/man.png" alt="69" /><span class="pos-label">69</span></label>
-                    </li>
-                    <li><input type="checkbox" id="lotus" class="cb"/>
-                        <label for="lotus" title="Le Lotus - The Lotus"><img src="icons_map/sex.png" alt="Lotus" /><span class="pos-label">Lotus</span></label>
-                    </li>
-                    <li><input type="checkbox" id="others" class="cb"/>
-                        <label for="others" title="Autres..."><img src="icons_map/autre.png" alt="Autres" /><span class="pos-label">Autres</span></label>
-                    </li>
-                </ul>
+                <ul id="positions"></ul>
                 
                 <div class="form-navigation">
                     <button type="button" class="verif_button" style="background-color: #ccc;" onclick="formPrev()">&larr; Précédent</button>
@@ -179,32 +154,57 @@
         
         <div id="ui-container">
     
-            <button id="locate-button" title="Me localiser">
+            <button type="button" id="locate-button" title="Me localiser">
                 <img src="./icons_map/target.png" alt="Localiser">
                 <span>Me localiser</span>
             </button>
+
+            <button type="button" id="explorer-button" title="Explorer & Filtrer">
+                <svg class="ui-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg>
+                <span>Explorer</span>
+                <span id="filter-active-badge" class="notification-badge"></span>
+            </button>
+
+            <button type="button" id="stats-button" title="Stats & Classement">
+                <svg class="ui-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                    <path d="M4 22h16"></path>
+                    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                </svg>
+                <span>Stats</span>
+            </button>
             
-            <button id="friends-button" title="Gérer les amis">
+            <button type="button" id="friends-button" title="Gérer les amis">
                 <img src="./icons_map/friends.png" alt="Amis"> 
                 <span>Gérer les amis</span>
                 <span id="friend-request-badge" class="notification-badge"></span>
             </button>
 
-            <button id="profile-button" title="Mon Profil">
+            <button type="button" id="profile-button" title="Mon Profil">
                 <img src="./icons_map/account.png" alt="Profil">
                 <span>Mon Profil</span>
             </button>
 
-            <button id="news-button" title="Nouveautés">
+            <button type="button" id="news-button" title="Nouveautés">
                 <img src="./icons_map/bell.png" alt="News" onerror="this.src='./icons_map/account.png'"> <span>Actus</span>
                 <span id="news-badge" class="notification-badge"></span>
             </button>
             
-            <button id="logout-button" title="Déconnexion">
+            <button type="button" id="logout-button" title="Déconnexion">
                 <img src="./icons_map/logout.png" alt="Déconnexion">
                 <span>Déconnexion</span>
             </button>
         
+        </div>
+
+        <div id="active-filter-banner" style="display: none;">
+            <span id="active-filter-text"></span>
+            <button type="button" id="reset-filter-banner-btn" onclick="resetMapFilters()">Réinitialiser</button>
         </div>
         
         <div id="map">
@@ -296,6 +296,78 @@
             <div style="margin-top: 15px; display: flex; gap: 10px;">
                 <button type="button" class="verif_button" style="background-color: #EA4335; color: white; flex: 1;" onclick="clearAllNotifications()">Tout effacer</button>
                 <button type="button" class="verif_button" style="background-color: #ccc; flex: 1;" onclick="closeNewsPopup()">Fermer</button>
+            </div>
+        </div>
+
+        <div class="pop_up" id="explorer-popup">
+            <button type="button" class="close-popup-button" onclick="closeExplorerPopup()">&times;</button>
+            <h2>Explorer &amp; Filtrer</h2>
+
+            <div class="filters-grid">
+                <input type="text" id="filter-search" class="filter-control filter-search-full" placeholder="Rechercher un lieu, commentaire...">
+                <select id="filter-person" class="filter-control">
+                    <option value="all">👥 Tout le monde</option>
+                    <option value="me">👤 Moi uniquement</option>
+                </select>
+                <select id="filter-min-rating" class="filter-control">
+                    <option value="all">⭐ Toutes les notes</option>
+                    <option value="5">≥ 5/10</option>
+                    <option value="7">≥ 7/10</option>
+                    <option value="8">≥ 8/10</option>
+                    <option value="9">≥ 9/10</option>
+                    <option value="10">🥵 10/10 uniquement</option>
+                </select>
+                <select id="filter-position" class="filter-control">
+                    <option value="all">🤸 Toutes les positions</option>
+                </select>
+                <select id="filter-period" class="filter-control">
+                    <option value="all">📅 Toutes les dates</option>
+                    <option value="30d">30 derniers jours</option>
+                    <option value="6m">6 derniers mois</option>
+                    <option value="year">Cette année</option>
+                    <option value="last-year">L'année dernière</option>
+                </select>
+                <select id="filter-sort" class="filter-control">
+                    <option value="date-desc">🕒 Plus récents</option>
+                    <option value="rating-desc">⭐ Meilleure note</option>
+                    <option value="place-asc">🔤 Lieu (A-Z)</option>
+                </select>
+            </div>
+
+            <div class="explorer-toolbar">
+                <span id="explorer-results-count">0 spot</span>
+                <button type="button" id="explorer-reset-btn" class="inline-action-btn" onclick="resetMapFilters()">Réinitialiser</button>
+            </div>
+
+            <div id="explorer-spots-list"></div>
+
+            <div class="form-navigation">
+                <button type="button" class="verif_button" style="background-color: #ccc;" onclick="closeExplorerPopup()">Fermer</button>
+            </div>
+        </div>
+
+        <div class="pop_up" id="stats-popup">
+            <button type="button" class="close-popup-button" onclick="closeStatsPopup()">&times;</button>
+            <h2>Statistiques &amp; Classement</h2>
+
+            <div class="stats-tabs">
+                <button type="button" class="stats-tab-btn active" data-tab="me" onclick="switchStatsTab('me')">📊 Mes stats</button>
+                <button type="button" class="stats-tab-btn" data-tab="leaderboard" onclick="switchStatsTab('leaderboard')">🏆 Classement</button>
+            </div>
+
+            <div id="stats-tab-me" class="stats-tab-panel active"></div>
+
+            <div id="stats-tab-leaderboard" class="stats-tab-panel" style="display: none;">
+                <div class="leaderboard-sort-bar">
+                    <button type="button" class="lb-sort-btn active" data-sort="spots" onclick="setLeaderboardSort('spots')">Spots</button>
+                    <button type="button" class="lb-sort-btn" data-sort="avgRating" onclick="setLeaderboardSort('avgRating')">Note moy.</button>
+                    <button type="button" class="lb-sort-btn" data-sort="positions" onclick="setLeaderboardSort('positions')">Positions</button>
+                </div>
+                <div id="leaderboard-list"></div>
+            </div>
+
+            <div class="form-navigation">
+                <button type="button" class="verif_button" style="background-color: #ccc;" onclick="closeStatsPopup()">Fermer</button>
             </div>
         </div>
 
