@@ -10,9 +10,11 @@
     <link rel="stylesheet" href="./map.css"> <!-- On importe le document style.css pour  utiliser le css-->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" />
+    <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+    <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" /> <!-- Barre de recherche CSS-->
     <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script> <!-- Barre de recherche JS-->
-    <script type="module" src="https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js"></script> <!-- Authentification JS-->
     <link rel="manifest" href="manifest.json">
 
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,14 +22,20 @@
     <meta name="apple-mobile-web-app-title" content="Sex Map">
     <meta name="theme-color" content="#f0f2f5" media="(prefers-color-scheme: light)">
     
-    <link rel="manifest" href="manifest.json">
     <title>Sex Map</title>
 </head>
     <body>
         <div id="overlay"></div>
         <div class="pop_up" id="informations">
     
-            <button class="close-popup-button" onclick="pop_up_close()">&times;</button>
+            <button type="button" class="close-popup-button" onclick="pop_up_close()">&times;</button>
+
+            <div class="form-steps" aria-label="Étapes du formulaire">
+                <button type="button" class="step-dot active" data-step="1" onclick="showFormPage(1)">1. Infos</button>
+                <button type="button" class="step-dot" data-step="2" onclick="showFormPage(2)">2. Positions</button>
+                <button type="button" class="step-dot" data-step="3" onclick="showFormPage(3)">3. Note</button>
+                <button type="button" class="step-dot" data-step="4" onclick="showFormPage(4)">4. Avis</button>
+            </div>
             
             <div class="form-page active-page" data-page="1">
                 
@@ -38,11 +46,11 @@
                 <input id="date" type="date"/>
                 
                 <p class="header_popup">Lieu</p>
-                <textarea id="lieu" name="partenaire" rows="1" cols="15" style="resize: none;"></textarea>
+                <textarea id="lieu" name="lieu" rows="2" cols="15" placeholder="Ex: Appartement, plage, hôtel..." style="resize: none;"></textarea>
 
                 <div class="form-navigation">
-                    <button class="verif_button" style="background-color: red;" onclick="pop_up_close()">Annuler</button>
-                    <button class="verif_button" style="background-color: lightblue;" onclick="formNext()">Suivant &rarr;</button>
+                    <button type="button" class="verif_button" style="background-color: red;" onclick="pop_up_close()">Annuler</button>
+                    <button type="button" class="verif_button" style="background-color: lightblue;" onclick="formNext()">Suivant &rarr;</button>
                 </div>
             </div>
             
@@ -50,52 +58,52 @@
                 <p class="header_popup">Position·s</p>
                 <ul id="positions">
                     <li><input type="checkbox" id="doggy-style" class="cb"/>
-                    <label for="doggy-style" title="La levrette - Doggy style"><img src="icons_map/dog.png" /></label>
+                        <label for="doggy-style" title="La levrette - Doggy style"><img src="icons_map/dog.png" alt="Levrette" /><span class="pos-label">Levrette</span></label>
                     </li>
                     <li><input type="checkbox" id="lazy-doggy-style" class="cb"/>
-                        <label for="lazy-doggy-style" title="L'union de l'éléphant (Levrette allongée) - The Lazy doggy style"><img src="icons_map/anal.png" /></label>
+                        <label for="lazy-doggy-style" title="L'union de l'éléphant (Levrette allongée) - The Lazy doggy style"><img src="icons_map/anal.png" alt="Allongée" /><span class="pos-label">Allongée</span></label>
                     </li>
                     <li><input type="checkbox" id="standing-doggy-style" class="cb"/>
-                        <label for="standing-doggy-style" title="La vache (levrette debout) - The Standing doggy style"><img src="icons_map/doggy.png" /></label>
+                        <label for="standing-doggy-style" title="La vache (levrette debout) - The Standing doggy style"><img src="icons_map/doggy.png" alt="Debout" /><span class="pos-label">Debout</span></label>
                     </li>
                     <li><input type="checkbox" id="missionary" class="cb" />
-                    <label for="missionary" title="Missionaire - Missionary"><img src="icons_map/sex-2.png"></label>
+                        <label for="missionary" title="Missionnaire - Missionary"><img src="icons_map/sex-2.png" alt="Missionnaire" /><span class="pos-label">Missionnaire</span></label>
                     </li>
                     <li><input type="checkbox" id="cowgirl" class="cb"/>
-                    <label for="cowgirl" title="L'andromaque - Cowgirl"><img src="icons_map/cowgirl.png" /></label>
+                        <label for="cowgirl" title="L'andromaque - Cowgirl"><img src="icons_map/cowgirl.png" alt="Andromaque" /><span class="pos-label">Andromaque</span></label>
                     </li>
                     <li><input type="checkbox" id="cunnilingus" class="cb" />
-                        <label for="cunnilingus" title="Le cunnilingus - The cunnilingus"><img src="icons_map/licking.png"></label>
+                        <label for="cunnilingus" title="Le cunnilingus - The cunnilingus"><img src="icons_map/licking.png" alt="Cunnilingus" /><span class="pos-label">Cunnilingus</span></label>
                     </li>
                     <li><input type="checkbox" id="blowjob" class="cb"/>
-                        <label for="blowjob" title="La fellation - The Blowjob"><img src="icons_map/oral-sex-2.png" /></label>
+                        <label for="blowjob" title="La fellation - The Blowjob"><img src="icons_map/oral-sex-2.png" alt="Fellation" /><span class="pos-label">Fellation</span></label>
                     </li>
                     <li><input type="checkbox" id="lazy-blowjob" class="cb"/>
-                        <label for="lazy-blowjob" title="La fellation allongée - The lazy Blowjob"><img src="icons_map/oral-sex.png" /></label>
+                        <label for="lazy-blowjob" title="La fellation allongée - The lazy Blowjob"><img src="icons_map/oral-sex.png" alt="Fell. allongée" /><span class="pos-label">Fell. allongée</span></label>
                     </li>
                     <li><input type="checkbox" id="upstanding-citizen" class="cb" />
-                        <label for="upstanding-citizen" title="L'Homme debout - The Upstanding citizen"><img src="icons_map/front.png"></label>
+                        <label for="upstanding-citizen" title="L'Homme debout - The Upstanding citizen"><img src="icons_map/front.png" alt="Debout face" /><span class="pos-label">Debout face</span></label>
                     </li>
                     <li><input type="checkbox" id="reversed-cowgirl" class="cb"/>
-                        <label for="reversed-cowgirl" title="L'andromaque inversée - Reversed cowgirl"><img src="icons_map/back.png" /></label>
+                        <label for="reversed-cowgirl" title="L'andromaque inversée - Reversed cowgirl"><img src="icons_map/back.png" alt="Inversée" /><span class="pos-label">Inversée</span></label>
                     </li>
                     <li><input type="checkbox" id="leapfrog" class="cb" />
-                        <label for="leapfrog" title="La grenouille à la nage - The Leapfrog"><img src="icons_map/back (1).png"></label>
+                        <label for="leapfrog" title="La grenouille à la nage - The Leapfrog"><img src="icons_map/back (1).png" alt="Grenouille" /><span class="pos-label">Grenouille</span></label>
                     </li>
                     <li><input type="checkbox" id="69" class="cb"/>
-                        <label for="69" title="Le 69"><img src="icons_map/man.png" /></label>
+                        <label for="69" title="Le 69"><img src="icons_map/man.png" alt="69" /><span class="pos-label">69</span></label>
                     </li>
                     <li><input type="checkbox" id="lotus" class="cb"/>
-                        <label for="lotus" title="Le Totus - The Lotus"><img src="icons_map/sex.png" /></label>
+                        <label for="lotus" title="Le Lotus - The Lotus"><img src="icons_map/sex.png" alt="Lotus" /><span class="pos-label">Lotus</span></label>
                     </li>
                     <li><input type="checkbox" id="others" class="cb"/>
-                        <label for="others" title="Autres..."><img src="icons_map/autre.png" /></label>
-                </li>
+                        <label for="others" title="Autres..."><img src="icons_map/autre.png" alt="Autres" /><span class="pos-label">Autres</span></label>
+                    </li>
                 </ul>
                 
                 <div class="form-navigation">
-                    <button class="verif_button" style="background-color: #ccc;" onclick="formPrev()">&larr; Précédent</button>
-                    <button class="verif_button" style="background-color: lightblue;" onclick="formNext()">Suivant &rarr;</button>
+                    <button type="button" class="verif_button" style="background-color: #ccc;" onclick="formPrev()">&larr; Précédent</button>
+                    <button type="button" class="verif_button" style="background-color: lightblue;" onclick="formNext()">Suivant &rarr;</button>
                 </div>
             </div>
 
@@ -133,36 +141,39 @@
                     <label for="rating-10" title="10/10 - Meilleur">🥵</label>
 
                     <input type="radio" id="rating-none" name="rating" value="none" checked/>
-                    <label for="rating-none" title="None - Pas de note">❌</label>
+                    <label for="rating-none" title="Pas de note">❌</label>
                 </div>
+                <p id="selected-rating-label" class="selected-rating">Pas de note</p>
                 
                 <div class="form-navigation">
-                    <button class="verif_button" style="background-color: #ccc;" onclick="formPrev()">&larr; Précédent</button>
-                    <button class="verif_button" style="background-color: lightblue;" onclick="formNext()">Suivant &rarr;</button>
+                    <button type="button" class="verif_button" style="background-color: #ccc;" onclick="formPrev()">&larr; Précédent</button>
+                    <button type="button" class="verif_button" style="background-color: lightblue;" onclick="formNext()">Suivant &rarr;</button>
                 </div>
             </div>
 
             <div class="form-page" data-page="4">
                 <p class="header_popup">Commentaires</p>
-                <textarea id="commentaires" name="commentaires" rows="5" cols="25"></textarea>
+                <textarea id="commentaires" name="commentaires" rows="5" cols="25" placeholder="Raconte ton anecdote ou laisse une note..."></textarea>
                 <br>
                 
                 <div class="form-navigation">
-                    <button class="verif_button" style="background-color: #ccc;" onclick="formPrev()">&larr; Précédent</button>
-                    <button class="verif_button" style="background-color: lightgreen;" onclick="yes()">Enregistrer</button>
+                    <button type="button" class="verif_button" style="background-color: #ccc;" onclick="formPrev()">&larr; Précédent</button>
+                    <button type="button" id="save-marker-button" class="verif_button" style="background-color: lightgreen;" onclick="yes()">Enregistrer</button>
                 </div>
             </div>
 
         </div>
 
         <div class="pop_up" id="comments">
-            <p>Vous etes connecté·es sous le pseudo : <b id="pseudo"></b></p>
+            <button type="button" class="close-popup-button" onclick="pop_up_close_comments()">&times;</button>
+            <p>Vous êtes connecté·e sous le pseudo : <b id="pseudo"></b></p>
             <p id="key" style="display: none;"></p>
             <p>Veuillez rajouter votre commentaire :</p>
-            <textarea id="comment_box" name="comments" rows="3"></textarea>
-            <br>
-            <button class="verif_button" style="background-color: red;" onclick="pop_up_close_comments()">Annuler</button>
-            <button class="verif_button" style="background-color: lightgreen;" onclick="yes_comments()">Enregistrer</button>
+            <textarea id="comment_box" name="comments" rows="3" placeholder="Écris ton commentaire..."></textarea>
+            <div class="form-navigation">
+                <button type="button" class="verif_button" style="background-color: red;" onclick="pop_up_close_comments()">Annuler</button>
+                <button type="button" id="save-comment-button" class="verif_button" style="background-color: lightgreen;" onclick="yes_comments()">Enregistrer</button>
+            </div>
         </div>
 
         
@@ -209,6 +220,7 @@
         </div>
 
         <div class="pop_up" id="friends-popup">
+            <button type="button" class="close-popup-button" onclick="friends_pop_up_close()">&times;</button>
             <h2>Gérer les amis</h2>
             
             <div class="friend-section">
@@ -221,7 +233,7 @@
                 <h3>Chercher un utilisateur</h3>
                 <div class="search-bar">
                     <input type="text" id="user-search-input" placeholder="Nom d'utilisateur...">
-                    <button id="user-search-button">Rechercher</button>
+                    <button type="button" id="user-search-button">Rechercher</button>
                 </div>
                 <div id="user-search-results">
                     </div>
@@ -233,10 +245,11 @@
                     </div>
             </div>
             
-            <button class="verif_button" style="background-color: red;" onclick="friends_pop_up_close()">Fermer</button>
+            <button type="button" class="verif_button" style="background-color: red;" onclick="friends_pop_up_close()">Fermer</button>
         </div>
 
         <div class="pop_up" id="profile-popup" style="text-align: left; padding: 20px;">
+            <button type="button" class="close-popup-button" onclick="closeProfilePopup()">&times;</button>
             <h2>Mon Profil</h2>
             
             <div style="text-align: center; margin-bottom: 20px;">
@@ -245,17 +258,15 @@
             </div>
             
             <p class="header_popup" style="margin-top: 0;">Mon pseudo</p>
-            <input type="text" id="profile-name-input" class="popup-data-box" style="width: 95%; font-size: 16px;">
+            <input type="text" id="profile-name-input" class="popup-data-box">
             
             <p class="header_popup">Choisir mon icône</p>
             <div id="icon-color-grid">
                 </div>
             
-            <br><br>
-            
-            <div style="text-align: right;">
-                <button class="verif_button" style="background-color: red;" onclick="closeProfilePopup()">Annuler</button>
-                <button class="verif_button" style="background-color: lightgreen;" onclick="saveProfile()">Enregistrer</button>
+            <div class="form-navigation">
+                <button type="button" class="verif_button" style="background-color: red;" onclick="closeProfilePopup()">Annuler</button>
+                <button type="button" class="verif_button" style="background-color: lightgreen;" onclick="saveProfile()">Enregistrer</button>
             </div>
 
             <div class="profile-attribution">
@@ -268,13 +279,14 @@
 
 
         <div class="pop_up" id="news-popup">
+            <button type="button" class="close-popup-button" onclick="closeNewsPopup()">&times;</button>
             <h2>Quoi de neuf ?</h2>
             
             <div id="admin-news-panel" style="display: none; background: #eee; padding: 10px; margin-bottom: 15px; border-radius: 8px;">
                 <h3>👑 Admin : Message Global</h3>
                 <input type="text" id="admin-msg-title" placeholder="Titre..." style="width: 100%; margin-bottom: 5px;">
                 <textarea id="admin-msg-body" placeholder="Message pour tout le monde..." rows="2" style="width: 100%;"></textarea>
-                <button class="verif_button" style="background-color: #4285F4; color: white; width: 100%;" onclick="sendAdminBroadcast()">Envoyer à tous</button>
+                <button type="button" class="verif_button" style="background-color: #4285F4; color: white; width: 100%;" onclick="sendAdminBroadcast()">Envoyer à tous</button>
             </div>
 
             <div id="news-list" style="max-height: 300px; overflow-y: auto; text-align: left;">
@@ -282,8 +294,8 @@
             </div>
 
             <div style="margin-top: 15px; display: flex; gap: 10px;">
-                <button class="verif_button" style="background-color: #EA4335; color: white; flex: 1;" onclick="clearAllNotifications()">Tout effacer</button>
-                <button class="verif_button" style="background-color: #ccc; flex: 1;" onclick="closeNewsPopup()">Fermer</button>
+                <button type="button" class="verif_button" style="background-color: #EA4335; color: white; flex: 1;" onclick="clearAllNotifications()">Tout effacer</button>
+                <button type="button" class="verif_button" style="background-color: #ccc; flex: 1;" onclick="closeNewsPopup()">Fermer</button>
             </div>
         </div>
 
@@ -312,7 +324,11 @@
           
             // Initialize Firebase
             const app = initializeApp(firebaseConfig);
-            const analytics = getAnalytics(app);
+            try {
+                getAnalytics(app);
+            } catch (e) {
+                console.warn("Firebase Analytics indisponible :", e);
+            }
             const db = getDatabase(app);
 
 
@@ -340,6 +356,8 @@
             window.signOut = signOut;
             window.signInWithPopup = signInWithPopup;
             window.provider = provider;
+            window.firebaseReady = true;
+            window.dispatchEvent(new Event('firebase-ready'));
         </script>
         
         <script src="./script_map.js"></script>

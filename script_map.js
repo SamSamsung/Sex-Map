@@ -1,7 +1,62 @@
-const ADMIN_UID = "dtbRFLH60vVn7T7czh3dZTVguck2"
+const ADMIN_UID = "dtbRFLH60vVn7T7czh3dZTVguck2";
 var userProfileMap = {};
 // Variable globale pour stocker les infos du créateur original
 window.currentEditingOriginalCreator = null;
+window.currentEditingKey = null;
+window.allLeafletMarkers = {};
+
+let locationCircle = null;
+let locationMarker = null;
+let currentEditingPosition = null;
+let friendsChanged = false;
+let notifsUnsubscribe = null;
+let friendReqUnsubscribe = null;
+let knownNotifKeys = null;
+let mapInitialized = false;
+let userInteractedWithMap = false;
+
+// =================================================
+// == UTILITAIRES GÉNÉRAUX & SÉCURITÉ ==
+// =================================================
+function escapeHTML(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function formatTextWithBreaks(str) {
+    return escapeHTML(str).replace(/\r?\n/g, '<br>');
+}
+
+function formatFrenchDate(dateStr) {
+    if (!dateStr) return '';
+    const match = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (match) {
+        return `${match[3]}/${match[2]}/${match[1]}`;
+    }
+    return escapeHTML(dateStr);
+}
+
+function isWebGLAvailable() {
+    try {
+        const canvas = document.createElement('canvas');
+        return !!(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')));
+    } catch (e) {
+        return false;
+    }
+}
+
+function onFirebaseReady(callback) {
+    if (window.firebaseReady && window.auth) {
+        callback();
+    } else {
+        window.addEventListener('firebase-ready', callback, { once: true });
+    }
+}
 
 // =================================================
 // == CONFIGURATION DES ICÔNES DE PROFIL ==
@@ -25,42 +80,68 @@ const ICON_COLOR_MAP = {
     "google": null // Cas spécial pour la photo de profil Google
 };
 // =================================================
-// On définit les "coins" du monde
-var coinSudOuest = L.latLng(-90, -180);
-var coinNordEst = L.latLng(90, 180);
+// On définit les "coins" du monde (compatible Mercator / MapLibre)
+var coinSudOuest = L.latLng(-85, -180);
+var coinNordEst = L.latLng(85, 180);
 var limitesMonde = L.latLngBounds(coinSudOuest, coinNordEst);
 
 var map = L.map('map', {
     worldCopyJump: true,
-    maxBounds: limitesMonde, // <-- La nouvelle option
-    maxBoundsViscosity: 1.0,   // Force la limite (1.0 = mur solide)
-    minZoom: 3,  // <-- Empêche de trop dézoomer
+    maxBounds: limitesMonde,
+    maxBoundsViscosity: 1.0,
+    minZoom: 3
 });
 
 // Ajouter le contrôle de géocodage à la carte
-L.Control.geocoder().addTo(map);
+L.Control.geocoder({
+    placeholder: 'Rechercher un lieu...',
+    errorMessage: 'Aucun résultat trouvé.'
+}).addTo(map);
 
+const OPENFREEMAP_ATTRIBUTION = '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
 
+function createOpenFreeMapLayer(styleUrl, fallbackLayer) {
+    if (typeof L.maplibreGL === 'function' && isWebGLAvailable()) {
+        return L.maplibreGL({
+            style: styleUrl,
+            attribution: OPENFREEMAP_ATTRIBUTION
+        });
+    }
+    return fallbackLayer;
+}
 
 function initMap(lat, lon, zoom = 13) {
+    if (mapInitialized) return;
+    mapInitialized = true;
+
     map.setView([lat, lon], zoom);
 
+    // 1. Définir les fonds de carte sans clé API
+    var esriLightGrayFallback = L.layerGroup([
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+            maxZoom: 16
+        }),
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 16
+        })
+    ]);
 
-    // 1. Définir les deux thèmes
-    var cartoLight = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: 'abcd',
-        maxZoom: 20
-    });
-
-    var cartoDark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: 'abcd',
-        maxZoom: 20
-    });
+    var esriDarkGray = L.layerGroup([
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+            maxZoom: 16
+        }),
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 16
+        })
+    ]);
 
     var esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+        maxZoom: 19
     });
 
     var openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
@@ -68,20 +149,20 @@ function initMap(lat, lon, zoom = 13) {
         attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="http://viewfinderpanoramas.org">SRTM</a> | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)'
     });
 
-    var esriDarkGray = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
-        maxZoom: 16
+    var osmClassic = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     });
 
-    // L'ancien thème classique (pour comparer)
-    var osmClassic = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
-    });
-  
+    var moderneClair = createOpenFreeMapLayer('https://tiles.openfreemap.org/styles/positron', esriLightGrayFallback);
+    var moderneSombre = createOpenFreeMapLayer('https://tiles.openfreemap.org/styles/dark', esriDarkGray);
+    var moderneColore = createOpenFreeMapLayer('https://tiles.openfreemap.org/styles/liberty', osmClassic);
+
     // 2. Créer l'objet pour le contrôle
     var baseMaps = {
-        "Moderne (Clair)": cartoLight,
-        "Moderne (Sombre)": cartoDark,
+        "Moderne (Clair)": moderneClair,
+        "Moderne (Sombre)": moderneSombre,
+        "Moderne (Coloré)": moderneColore,
         "Gris (Sombre)": esriDarkGray,
         "Satellite": esriSatellite,
         "Terrain": openTopo,
@@ -91,46 +172,84 @@ function initMap(lat, lon, zoom = 13) {
     // 3. Ajouter le contrôle à la carte
     L.control.layers(baseMaps).addTo(map);
 
-
-    const savedThemeName = localStorage.getItem('userMapTheme'); // On récupère le nom sauvegardé
+    const savedThemeName = localStorage.getItem('userMapTheme');
     let defaultLayer;
 
-    // On vérifie si le nom sauvegardé existe dans notre objet baseMaps
     if (savedThemeName && baseMaps[savedThemeName]) {
-        defaultLayer = baseMaps[savedThemeName]; // Si oui, on l'utilise
+        defaultLayer = baseMaps[savedThemeName];
     } else {
-        defaultLayer = cartoLight; // Sinon, on prend le thème par défaut
+        defaultLayer = moderneClair;
     }
 
-    // 4. Ajouter le thème par défaut (important !)
+    // 4. Ajouter le thème par défaut
     defaultLayer.addTo(map);
 
     // On écoute l'événement 'baselayerchange' (quand l'utilisateur change de thème)
     map.on('baselayerchange', function(e) {
-        // e.name est le nom du thème (ex: "Satellite", "Moderne (Sombre)")
         localStorage.setItem('userMapTheme', e.name);
+    });
+
+    // Suivre les interactions utilisateur et sauvegarder la dernière vue
+    map.on('dragstart zoomstart', function() {
+        userInteractedWithMap = true;
+    });
+
+    map.on('moveend', function() {
+        try {
+            const center = map.getCenter();
+            localStorage.setItem('lastMapView', JSON.stringify({
+                lat: center.lat,
+                lng: center.lng,
+                zoom: map.getZoom()
+            }));
+        } catch (e) {
+            // Ignorer les erreurs de stockage
+        }
     });
 }
 
-if (navigator.geolocation) {
-  navigator.geolocation.getCurrentPosition(
-    (position) => {
-      // Si autorisé, centrer sur la position
-      initMap(position.coords.latitude, position.coords.longitude);
-    },
-    (error) => {
-      // En cas de refus ou erreur, centrer sur Paris
-      console.warn('Géo non autorisée ou erreur, centrage sur Paris');
-      initMap(48.8566, 2.3522);
+// Initialisation immédiate (vue sauvegardée ou Paris par défaut) pour éviter tout écran vide
+let initialLat = 48.8566;
+let initialLon = 2.3522;
+let initialZoom = 13;
+let hasSavedView = false;
+
+try {
+    const savedViewRaw = localStorage.getItem('lastMapView');
+    if (savedViewRaw) {
+        const parsed = JSON.parse(savedViewRaw);
+        if (parsed && Number.isFinite(parsed.lat) && Number.isFinite(parsed.lng) && Number.isFinite(parsed.zoom)) {
+            initialLat = parsed.lat;
+            initialLon = parsed.lng;
+            initialZoom = parsed.zoom;
+            hasSavedView = true;
+        }
     }
-  );
-} else {
-  // Si géoloc pas supportée, centrer sur Paris
-  initMap(48.8566, 2.3522);
+} catch (e) {
+    // Fallback Paris
+}
+
+initMap(initialLat, initialLon, initialZoom);
+
+// Géolocalisation asynchrone sans bloquer l'affichage initial
+if (!hasSavedView && navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            if (!userInteractedWithMap) {
+                map.setView([position.coords.latitude, position.coords.longitude], 13);
+            }
+        },
+        (error) => {
+            console.warn('Géo non autorisée ou erreur, maintien de la vue par défaut :', error.message);
+        },
+        { timeout: 8000, maximumAge: 60000 }
+    );
 }
 
 
 function loadMarkers() {
+    if (!window.auth || !window.auth.currentUser) return;
+
     const currentUserId = window.auth.currentUser.uid;
     const isAdmin = (currentUserId === ADMIN_UID);
     let allowedIds = [currentUserId];
@@ -151,43 +270,42 @@ function loadMarkers() {
             }
         }
         console.log("Amis autorisés:", allowedIds);
-        return true; // La promesse est résolue
+        return true;
     });
 
     // 2. Récupérer TOUS les utilisateurs (pour avoir noms, photos, et icônes choisies)
     const usersPromise = get(ref(db, 'users')).then((usersSnapshot) => {
         if (usersSnapshot.exists()) {
-            userProfileMap = usersSnapshot.val(); // On stocke TOUS les profils
+            userProfileMap = usersSnapshot.val();
         }
         console.log("Carte des profils utilisateur chargée.");
-        return true; // La promesse est résolue
+        return true;
     });
 
     // --- ÉTAPE 2: Quand on a les amis ET les profils, on charge les marqueurs ---
     Promise.all([friendsPromise, usersPromise]).then(() => {
-        
         const markersRef = ref(db, 'markers');
         return get(markersRef); 
 
     }).then((markersSnapshot) => {
         // --- ÉTAPE 3: On a les marqueurs. On nettoie la carte ---
         map.eachLayer(layer => {
-            if (layer instanceof L.Marker) map.removeLayer(layer);
+            if (layer instanceof L.Marker && layer !== tempMarker) map.removeLayer(layer);
         });
+        window.allLeafletMarkers = {};
 
-        if (!markersSnapshot.exists()) return;
+        if (!markersSnapshot.exists()) return [];
         
         // --- ÉTAPE 4: On filtre les marqueurs et on prépare les commentaires ---
         const markers = markersSnapshot.val();
         let commentPromises = []; 
 
         for (const key in markers) {
-            if (markers.hasOwnProperty(key)) {
+            if (Object.prototype.hasOwnProperty.call(markers, key)) {
                 const markerData = markers[key];
                 
                 // Si vous êtes Admin OU si le créateur est dans vos amis
                 if (isAdmin || allowedIds.includes(markerData.creator_id)) {
-                    
                     markerDataMap[key] = markerData;
                     
                     // On prépare la promesse de charger les commentaires
@@ -205,6 +323,8 @@ function loadMarkers() {
         return Promise.all(commentPromises);
 
     }).then((commentResults) => {
+        if (!Array.isArray(commentResults)) return;
+
         // --- ÉTAPE 5: On a les commentaires, on attache tout ---
         commentResults.forEach(result => {
             if (markerDataMap[result.markerKey]) {
@@ -233,11 +353,13 @@ function loadMarkers() {
             const markerIcon = createProfileIcon(creatorProfile);
             
             const position = markerData.position;
+            if (!position || position.length < 2) continue;
+
             const marker = L.marker(position, { icon: markerIcon }).addTo(map);
             marker.options.key = key;
             marker.bindPopup(finalPopupContent);
 
-            window.allLeafletMarkers[key] = marker; // On le stocke pour le retrouver
+            window.allLeafletMarkers[key] = marker;
         }
 
     }).catch((error) => {
@@ -252,35 +374,34 @@ function loadMarkers() {
  * @param {string} key - L'ID du marqueur
  * @param {object} allComments - Les commentaires (/comments/)
  */
-// REMPLACEZ getPopupContent (Version finale et propre)
 function getPopupContent(markerData, userData, key, allComments) {
-    const currentUserId = window.auth.currentUser.uid;
+    const currentUserId = window.auth.currentUser ? window.auth.currentUser.uid : '';
     const isAdmin = (currentUserId === ADMIN_UID);
     const isCreator = (currentUserId === markerData.creator_id);
 
-    // --- 1. Cartes de conversion (identique) ---
+    // --- 1. Cartes de conversion ---
     const listpopup_map = {
-        "doggy-style": '<img src="icons_map/dog.png" alt="Doggy style" />',
-        "lazy-doggy-style": '<img src="icons_map/anal.png" alt="Lazy doggy" />',
-        "standing-doggy-style": '<img src="icons_map/doggy.png" alt="Standing doggy" />',
-        "missionary": '<img src="icons_map/sex-2.png" alt="Missionary" />',
-        "cowgirl": '<img src="icons_map/cowgirl.png" alt="Cowgirl" />',
-        "cunnilingus": '<img src="icons_map/licking.png" alt="Cunnilingus" />',
-        "blowjob": '<img src="icons_map/oral-sex-2.png" alt="Blowjob" />',
-        "lazy-blowjob": '<img src="icons_map/oral-sex.png" alt="Lazy blowjob" />',
-        "upstanding-citizen": '<img src="icons_map/front.png" alt="Upstanding" />',
-        "reversed-cowgirl": '<img src="icons_map/back.png" alt="Reversed cowgirl" />',
-        "leapfrog": '<img src="icons_map/back (1).png" alt="Leapfrog" />',
-        "69": '<img src="icons_map/man.png" alt="69" />',
-        "lotus": '<img src="icons_map/sex.png" alt="Lotus" />',
-        "others": '<img src="icons_map/autre.png" alt="Others" />'
+        "doggy-style": '<img src="icons_map/dog.png" alt="Levrette" title="La levrette" />',
+        "lazy-doggy-style": '<img src="icons_map/anal.png" alt="Levrette allongée" title="Levrette allongée" />',
+        "standing-doggy-style": '<img src="icons_map/doggy.png" alt="Levrette debout" title="Levrette debout" />',
+        "missionary": '<img src="icons_map/sex-2.png" alt="Missionnaire" title="Missionnaire" />',
+        "cowgirl": '<img src="icons_map/cowgirl.png" alt="Andromaque" title="L\'andromaque" />',
+        "cunnilingus": '<img src="icons_map/licking.png" alt="Cunnilingus" title="Cunnilingus" />',
+        "blowjob": '<img src="icons_map/oral-sex-2.png" alt="Fellation" title="Fellation" />',
+        "lazy-blowjob": '<img src="icons_map/oral-sex.png" alt="Fellation allongée" title="Fellation allongée" />',
+        "upstanding-citizen": '<img src="icons_map/front.png" alt="Debout" title="L\'Homme debout" />',
+        "reversed-cowgirl": '<img src="icons_map/back.png" alt="Andromaque inversée" title="Andromaque inversée" />',
+        "leapfrog": '<img src="icons_map/back (1).png" alt="Grenouille" title="La grenouille à la nage" />',
+        "69": '<img src="icons_map/man.png" alt="69" title="Le 69" />',
+        "lotus": '<img src="icons_map/sex.png" alt="Lotus" title="Le Lotus" />',
+        "others": '<img src="icons_map/autre.png" alt="Autres" title="Autres..." />'
     };
     const note_map = {
         "1": "🤮", "2": "🫥", "3": "🥱", "4": "🙃", "5": "😏",
         "6": "😋", "7": "🥴", "8": "😍", "9": "😈", "10": "🥵", "none": "❌"
     };
 
-    // --- 2. HTML des positions (identique) ---
+    // --- 2. HTML des positions ---
     let popuptexte = '';
     if (markerData.positions && Array.isArray(markerData.positions)) {
         markerData.positions.forEach(pos_id => {
@@ -288,9 +409,10 @@ function getPopupContent(markerData, userData, key, allComments) {
         });
     }
     
-    // --- 3. Note (identique) ---
+    // --- 3. Note ---
     const note_num = markerData.note || "none";
     const note_emoji = note_map[note_num.toString()] || "❌";
+    const noteText = (note_num === "none") ? "Pas de note" : `${escapeHTML(note_num)}/10`;
 
     // --- 4. HTML des commentaires (uniquement depuis /comments/) ---
     let commentsHTML = ''; 
@@ -299,14 +421,13 @@ function getPopupContent(markerData, userData, key, allComments) {
         
         const proxyImageURL = comment.authorPhoto ?
             `https://images.weserv.nl/?url=${encodeURIComponent(comment.authorPhoto)}&w=100&h=100&t=circle` :
-            'icons_map/default-avatar.png';
+            './icons_map/default-avatar.png';
         
         const adminDeleteButton = isAdmin ? 
-            `<button class="comment-delete-button" title="Supprimer ce commentaire (Admin)" onclick="removeComment('${key}', '${commentKey}')">
+            `<button type="button" class="comment-delete-button" title="Supprimer ce commentaire (Admin)" data-marker-key="${escapeHTML(key)}" data-comment-key="${escapeHTML(commentKey)}" onclick="removeComment(this.dataset.markerKey, this.dataset.commentKey)">
                 <img src="./icons_map/delete.png" alt="Supprimer" style="width: 12px; height: 12px; vertical-align: middle;">
             </button>` : '';
 
-        // Le HTML de votre style de commentaire (corrigé)
         commentsHTML += `
         <div class="custom-comment-container" style="
             margin-top: 15px; padding: 10px; border: 1px solid #ddd;
@@ -315,67 +436,75 @@ function getPopupContent(markerData, userData, key, allComments) {
         ">
             ${adminDeleteButton}
             <div style="flex: 0 0 60px; margin-right: 10px; display: flex; flex-direction: column; align-items: center;">
-                <img src="${proxyImageURL}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #4285F4; margin-bottom: 5px;"
-                     onerror="this.src='icons_map/default-avatar.png'">
+                <img src="${proxyImageURL}" referrerpolicy="no-referrer" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #4285F4; margin-bottom: 5px;"
+                     onerror="this.src='./icons_map/default-avatar.png'">
             </div>
             <div style="flex: 1; min-width: 0;">
                 <div style="font-weight: bold; color: #4285F4; margin-bottom: 5px; border-bottom: 1px solid #eee; padding-bottom: 5px; font-size: 14px;">
-                    ${comment.authorName}
+                    ${escapeHTML(comment.authorName || 'Utilisateur')}
                 </div>
                 <div style="font-size: 13px; color: #333; word-break: break-word;">
-                    ${comment.text}
+                    ${formatTextWithBreaks(comment.text || '')}
                 </div>
             </div>
         </div>
         `;
     }
 
-    // --- 5. LOGIQUE HYBRIDE (old_comments) SUPPRIMÉE ---
-    
-    // --- 6. On assemble le contenu principal ---
-    const mainPopupContent = `
-        <p class="header_popup">L'heureux·se élu·e</p>
-        <p class="popup-data-box">${userData.displayName || '???'}</p>
-        
-        <p class="header_popup">Date</p>
-        <p class="popup-data-box">${markerData.date || ''}</p>
-        
-        <p class="header_popup">Lieu</p>
-        <p class="popup-data-box">${markerData.lieu || ''}</p>
-        
+    const creatorCommentRaw = markerData.commentaires ? String(markerData.commentaires).trim() : '';
+    const positionsSection = popuptexte ? `
         <p class="header_popup">Les positions</p>
         <div class="popup-images">${popuptexte}</div>
+    ` : '';
+    const creatorCommentSection = creatorCommentRaw ? `
+        <p class="header_popup">Les commentaires (du créateur)</p>
+        <p class="popup-data-box">${formatTextWithBreaks(creatorCommentRaw)}</p>
+    ` : '';
+    const commentsSectionContent = commentsHTML || '<p class="popup-empty-hint">Aucun commentaire pour le moment.</p>';
+
+    // --- 5. On assemble le contenu principal ---
+    const mainPopupContent = `
+        <p class="header_popup">L'heureux·se élu·e</p>
+        <p class="popup-data-box">${escapeHTML(userData.displayName || '???')}</p>
+        
+        <p class="header_popup">Date</p>
+        <p class="popup-data-box">${formatFrenchDate(markerData.date)}</p>
+        
+        <p class="header_popup">Lieu</p>
+        <p class="popup-data-box">${formatTextWithBreaks(markerData.lieu || '')}</p>
+        
+        ${positionsSection}
         
         <p class="header_popup">Note</p>
-        <div class="popup-data-box" id="note-box-stacked">
+        <div class="popup-data-box note-box-stacked" id="note-box-stacked">
             <span class="note-emoji-stacked">${note_emoji}</span>
-            <span class="note-number-stacked">${note_num}/10</span>
+            <span class="note-number-stacked">${noteText}</span>
         </div>
         
-        <p class="header_popup">Les commentaires (du créateur)</p>
-        <p class="popup-data-box">${markerData.commentaires || ''}</p>
+        ${creatorCommentSection}
         
         <p class="header_popup">Section commentaire</p>
-        ${commentsHTML} `;
+        ${commentsSectionContent}`;
     
-    // --- 7. On ajoute les boutons d'action (identique) ---
+    // --- 6. On ajoute les boutons d'action ---
     const iconEdit = './icons_map/edit.png';
     const iconDelete = './icons_map/delete.png';
     const iconComment = './icons_map/comment.png';
+    const safeKey = escapeHTML(key);
 
     return `
     <div>
         ${mainPopupContent}
         <div class="popup-actions-container">
             ${(isCreator || isAdmin) ? `
-                <button class="popup-action-button" onclick="modifyMarker('${key}')" title="Modifier">
+                <button type="button" class="popup-action-button" data-marker-key="${safeKey}" onclick="modifyMarker(this.dataset.markerKey)" title="Modifier">
                     <img src="${iconEdit}" alt="Modifier" />
                 </button>
-                <button class="popup-action-button" onclick="removeMarker('${key}')" title="Supprimer">
+                <button type="button" class="popup-action-button" data-marker-key="${safeKey}" onclick="removeMarker(this.dataset.markerKey)" title="Supprimer">
                     <img src="${iconDelete}" alt="Supprimer" />
                 </button>
             ` : ''}
-            <button class="popup-action-button" onclick="showCommentPopup('${key}')" title="Ajouter un commentaire">
+            <button type="button" class="popup-action-button" data-marker-key="${safeKey}" onclick="showCommentPopup(this.dataset.markerKey)" title="Ajouter un commentaire">
                 <img src="${iconComment}" alt="Commenter" />
             </button>
         </div>
@@ -394,10 +523,8 @@ function saveMarker(position, date, lieu, positions, note_num, commentaires, cre
         lieu: lieu,
         positions: positions,
         note: note_num,
-        commentaires: commentaires, // Le commentaire principal
-        creator_id: creator // Le SEUL lien vers l'utilisateur
-        
-        // 'name', 'creator_photo', 'icon', 'popupContent' sont partis
+        commentaires: commentaires,
+        creator_id: creator
     };
 
     // On sauvegarde et on renvoie une promesse avec les données
@@ -408,9 +535,11 @@ function saveMarker(position, date, lieu, positions, note_num, commentaires, cre
 
 // Supprimer un marqueur de la base de données
 function removeMarker(key) {
+    if (!window.auth || !window.auth.currentUser) return;
+    if (!confirm("Voulez-vous vraiment supprimer ce marqueur ? Cette action est irréversible.")) return;
+
     const markerRef = ref(db, `markers/${key}`);
 
-    // On empeche de supprimer les markers qui ne sont pas les siens.
     get(markerRef).then((snapshot) => {
         const markerData = snapshot.val();
         if (!markerData) {
@@ -422,46 +551,41 @@ function removeMarker(key) {
         const isAdmin = (currentUserId === ADMIN_UID);
         const isCreator = (currentUserId === markerData.creator_id);
 
-        // On empeche n'importe qui de modifier les markers des autres
-        if(!isAdmin && !isCreator){
-            alert("Vous essayez de supprimer un marker que vous n'avez pas créé et ce n'est pas autorisé")
+        if (!isAdmin && !isCreator) {
+            alert("Vous essayez de supprimer un marqueur que vous n'avez pas créé et ce n'est pas autorisé.");
             return;
         }
         
-        // On supprime s'il n'y a aucun soucis
         remove(markerRef)
             .then(() => {
                 console.log("Marqueur supprimé avec succès !");
-                // Recharger les marqueurs pour mettre à jour la carte
-                map.eachLayer(function(layer) {
-                    if (layer instanceof L.Marker) {
-                        map.removeLayer(layer);
-                    }
+                // Nettoyage des commentaires associés (sans bloquer si les règles RTDB le restreignent)
+                remove(ref(db, `comments/${key}`)).catch((err) => {
+                    console.warn("Impossible de supprimer les commentaires associés :", err);
                 });
                 loadMarkers();
             })
             .catch((error) => {
                 console.error("Erreur lors de la suppression du marqueur :", error);
+                alert("Erreur lors de la suppression du marqueur.");
             });
 
     }).catch((error) => {
         console.error("Erreur lors de la récupération des données du marqueur :", error);
     });
-    
 }
 
 
 
 function modifyMarker(key) {
-    const markerRef = ref(db, `markers/${key}`);
-    const commentsRef = ref(db, `comments/${key}`);
+    if (!window.auth || !window.auth.currentUser) return;
 
-    let markerData; 
+    const markerRef = ref(db, `markers/${key}`);
 
     // 1. On charge les données du MARQUEUR
     get(markerRef).then((markerSnapshot) => {
         if (!markerSnapshot.exists()) throw new Error("Marqueur non trouvé");
-        markerData = markerSnapshot.val(); 
+        const markerData = markerSnapshot.val(); 
 
         // 2. On vérifie les permissions
         const currentUserId = window.auth.currentUser.uid;
@@ -473,7 +597,8 @@ function modifyMarker(key) {
         const creatorProfile = userProfileMap[markerData.creator_id];
         if (!creatorProfile) throw new Error("Profil créateur non trouvé.");
 
-        // 4. Mémoriser le créateur (pour la "gaffe" admin)
+        // 4. Mémoriser le créateur et la position immédiatement
+        currentEditingPosition = markerData.position;
         window.currentEditingOriginalCreator = {
             uid: markerData.creator_id,
             name: creatorProfile.displayName, 
@@ -490,12 +615,13 @@ function modifyMarker(key) {
         document.querySelectorAll("#positions input[type=checkbox]").forEach(checkbox => {
             checkbox.checked = positions.includes(checkbox.id);
         });
-        const note = markerData.note;
-        if (note) {
-            document.querySelector(`input[name="rating"][value="${note}"]`).checked = true;
-        }
+        const noteVal = String(markerData.note || 'none');
+        const radio = document.querySelector(`input[name="rating"][value="${CSS.escape(noteVal)}"]`) || document.getElementById('rating-none');
+        if (radio) radio.checked = true;
+        updateSelectedRatingLabel();
 
-        // 6. On affiche le popup de modification
+        // 6. On ferme tout popup Leaflet ouvert et on affiche le formulaire de modification
+        map.closePopup();
         document.getElementById("informations").classList.add("active");
         document.getElementById("overlay").classList.add("show");
         document.querySelector('#map').style.pointerEvents = 'none';
@@ -503,60 +629,46 @@ function modifyMarker(key) {
         // 7. On stocke la clé
         window.currentEditingKey = key;
 
-        // --- VEUILLEZ AJOUTER CETTE LIGNE ---
-        showFormPage(1); // Réinitialise le formulaire à la première page
-        // ---------------------------------
-
-        // 8. On charge les COMMENTAIRES (pour l'affichage du tempMarker)
-        return get(commentsRef); 
-
-    }).then((commentsSnapshot) => {
-        // 9. On a tout : markerData, comments, et le profil
-        const allComments = commentsSnapshot.val() || {};
-        const position = markerData.position;
-        const creatorProfile = userProfileMap[markerData.creator_id];
-
-        // 10. On génère le VRAI contenu HTML
-        const finalPopupContent = getPopupContent(markerData, creatorProfile, key, allComments);
-        
-        // 11. On génère la VRAIE icône
-        const finalIcon = createProfileIcon(creatorProfile);
-
-        // 12. On crée le tempMarker avec le VRAI contenu
-        window.tempMarker = L.marker(position, { icon: finalIcon }).addTo(map)
-            .bindPopup(finalPopupContent) 
-            .openPopup();
+        // Réinitialise le formulaire à la première page
+        showFormPage(1);
 
     }).catch((error) => {
         console.error("Erreur lors de la préparation de la modification :", error.message);
         if (error.message === "Permission refusée") {
-            alert("Vous essayez de modifier un marker que vous n'avez pas créé et ce n'est pas autorisé");
+            alert("Vous essayez de modifier un marqueur que vous n'avez pas créé et ce n'est pas autorisé.");
         }
-        // On réinitialise au cas où
+        currentEditingPosition = null;
         window.currentEditingOriginalCreator = null;
         window.currentEditingKey = null;
     });
 }
 
 
-function showCommentPopup(key){
-        document.getElementById("overlay").classList.add("show");
-        document.getElementById("comments").classList.add("active");
-        document.getElementById("pseudo").innerText = window.auth.currentUser.displayName;
-        document.getElementById("key").innerHTML = key;
+function showCommentPopup(key) {
+    if (!window.auth || !window.auth.currentUser) return;
+
+    const uid = window.auth.currentUser.uid;
+    const displayPseudo = (userProfileMap[uid] && userProfileMap[uid].displayName) || window.auth.currentUser.displayName || 'Moi';
+
+    document.getElementById("overlay").classList.add("show");
+    document.getElementById("comments").classList.add("active");
+    document.querySelector('#map').style.pointerEvents = 'none';
+    document.getElementById("pseudo").innerText = displayPseudo;
+    document.getElementById("key").textContent = key;
+    document.getElementById("comment_box").value = "";
+    setTimeout(() => document.getElementById("comment_box").focus(), 100);
 }
 
 
-function getPositions(){
-    var L = []
-    var all = document.getElementById("positions").children
-    // Assurez-vous de déclarer 'i'
-    for(var i = 0; i < all.length; i++){
-        if(all[i].children[0].checked){
-            L.push(all[i].children[0].id)
+function getPositions() {
+    var L_pos = [];
+    var all = document.getElementById("positions").children;
+    for (var i = 0; i < all.length; i++) {
+        if (all[i].children[0] && all[i].children[0].checked) {
+            L_pos.push(all[i].children[0].id);
         }
     }
-    return L; // Ne renvoie QUE l'array
+    return L_pos;
 }
 
 
@@ -564,57 +676,78 @@ function getPositions(){
 function getSelectedRating() {
     const selectedRating = document.querySelector('input[name="rating"]:checked');
     if (selectedRating) {
-        // Trouver le label associé à l'input radio sélectionné
         const label = document.querySelector(`label[for="${selectedRating.id}"]`);
-        return label ? [label.textContent,selectedRating.value] : null;
+        return label ? [label.textContent, selectedRating.value] : [selectedRating.value, selectedRating.value];
     }
     return null;
 }
 
 var customIcon = L.icon({
-    iconUrl: '../icons_map/boutique-de-sexe-black.png',
-    iconSize:     [32, 32], // taille de l'icône
-    iconAnchor: [16, 16], // point de l'icône qui correspondra à la position du marqueur
-    popupAnchor: [0, -16] // point à partir duquel le popup devrait s'ouvrir relativement à l'iconAnchor
+    iconUrl: './icons_map/boutique-de-sexe-black.png',
+    iconSize:     [32, 32],
+    iconAnchor: [16, 16],
+    popupAnchor: [0, -16]
 });
 // Variable pour stocker le marqueur temporaire
 var tempMarker = null;
 
 
 function onMapClick(e) {
-    
+    if (!window.auth || !window.auth.currentUser) return;
+
+    if (tempMarker) {
+        map.removeLayer(tempMarker);
+        tempMarker = null;
+    }
+
+    // Réinitialiser l'état d'édition et les champs du formulaire
+    window.currentEditingKey = null;
+    window.currentEditingOriginalCreator = null;
+    currentEditingPosition = [e.latlng.lat, e.latlng.lng];
+
+    document.getElementById('date').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('lieu').value = "";
+    document.getElementById('commentaires').value = "";
+    document.querySelectorAll("#positions input[type=checkbox]").forEach(cb => {
+        cb.checked = false;
+    });
+    const defaultRating = document.getElementById('rating-none');
+    if (defaultRating) defaultRating.checked = true;
+    updateSelectedRatingLabel();
+
+    const uid = window.auth.currentUser.uid;
+    const creatorProfile = userProfileMap[uid];
+    const displayPseudo = (creatorProfile && creatorProfile.displayName) || window.auth.currentUser.displayName || '';
+    document.getElementById("creator-name-display").innerText = displayPseudo;
+
     document.getElementById("informations").classList.add("active");
     document.getElementById("overlay").classList.add("show");
     document.querySelector('#map').style.pointerEvents = 'none';
-    const inputDate = document.getElementById('date');
-    inputDate.value = new Date().toISOString().slice(0, 10);
-
-    document.getElementById("creator-name-display").innerText = window.auth.currentUser.displayName;
 
     var popupContent = `
     <div>
-        <p>Vous etes en train de creer un marker !</p>
-        <div class="popup-images">
-            
-        </div>
+        <p>Vous êtes en train de créer un marqueur !</p>
+        <div class="popup-images"></div>
     </div>
     `;
 
+    const markerIcon = creatorProfile ? createProfileIcon(creatorProfile) : customIcon;
+
     // Créer un nouveau marqueur temporaire
-    tempMarker = L.marker(e.latlng, { icon: customIcon }).addTo(map)
+    tempMarker = L.marker(e.latlng, { icon: markerIcon }).addTo(map)
         .bindPopup(popupContent)
         .openPopup();
 
-    showFormPage(1); // Réinitialise le formulaire à la première page
+    showFormPage(1);
 }
 
 map.on('click', onMapClick);
 
 
 
-function pop_up_close(){
-    document.getElementById("informations").classList.remove("active")
-    document.getElementById("overlay").classList.remove("show")
+function pop_up_close() {
+    document.getElementById("informations").classList.remove("active");
+    document.getElementById("overlay").classList.remove("show");
     document.querySelector('#map').style.pointerEvents = 'auto';
 
     if (tempMarker) {
@@ -623,48 +756,60 @@ function pop_up_close(){
     }
 
     // Réinitialisation
+    currentEditingPosition = null;
     window.currentEditingOriginalCreator = null; 
     window.currentEditingKey = null;
 
-    // (Réinitialise le formulaire à la page 1 pour la prochaine ouverture)
-    setTimeout(() => showFormPage(1), 200); // 200ms pour laisser l'animation de fermeture se faire
+    // Réinitialise le formulaire à la page 1 pour la prochaine ouverture
+    setTimeout(() => showFormPage(1), 200);
 }
 
-function pop_up_close_comments(){
-    document.getElementById("comments").classList.remove("active")
-    document.getElementById("overlay").classList.remove("show")
-    ocument.querySelector('#map').style.pointerEvents = 'auto';
+function pop_up_close_comments() {
+    document.getElementById("comments").classList.remove("active");
+    document.getElementById("overlay").classList.remove("show");
+    document.querySelector('#map').style.pointerEvents = 'auto';
+    document.getElementById("comment_box").value = "";
 }
 
 
 function reloadMapAndClosePopup() {
-    pop_up_close(); // S'assure que tout est réinitialisé
-
-    // Recharger la carte
-    map.eachLayer(layer => {
-        if (layer instanceof L.Marker) map.removeLayer(layer);
-    });
+    pop_up_close();
     loadMarkers();
 }
 
 
-function yes(){
-    document.getElementById("informations").classList.remove("active")
-    document.getElementById("overlay").classList.remove("show")
-    document.querySelector('#map').style.pointerEvents = 'auto';
+function yes() {
+    if (!window.auth || !window.auth.currentUser) return;
+
+    const position = tempMarker
+        ? tempMarker.getLatLng()
+        : (currentEditingPosition && currentEditingPosition.length >= 2
+            ? L.latLng(currentEditingPosition[0], currentEditingPosition[1])
+            : null);
+
+    if (!position) {
+        alert("Position introuvable. Veuillez réessayer.");
+        return;
+    }
+
+    const saveBtn = document.getElementById("save-marker-button");
+    const originalBtnText = saveBtn ? saveBtn.textContent : "Enregistrer";
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Enregistrement...";
+    }
 
     // --- 1. Récupération des données ---
     const currentUser = window.auth.currentUser;
-    const position = tempMarker.getLatLng();
     const lieu = document.getElementById("lieu").value;
     const date = document.getElementById("date").value;
     const notes = getSelectedRating();
-    const note_num = notes[1];
+    const note_num = notes ? notes[1] : "none";
     const commentaires = document.getElementById("commentaires").value;
     const creator = currentUser.uid;
     const positions = getPositions();
 
-    // --- 2. On prépare les données du marqueur (SANS nom, SANS photo) ---
+    // --- 2. On prépare les données du marqueur ---
     const markerDataToSave = {
         position: [position.lat, position.lng],
         date: date,
@@ -676,69 +821,76 @@ function yes(){
     };
 
     // --- 3. Logique de sauvegarde ---
+    let savePromise;
     if (window.currentEditingKey) {
-        // Mode modification
         const markerRef = ref(db, `markers/${window.currentEditingKey}`);
-        
         let finalData = markerDataToSave;
         const isAdmin = (currentUser.uid === ADMIN_UID);
         
         if (isAdmin && window.currentEditingOriginalCreator && window.currentEditingOriginalCreator.uid !== currentUser.uid) {
-            // "Gaffe" admin : on préserve le créateur original
             finalData.creator_id = window.currentEditingOriginalCreator.uid;
         }
 
-        set(markerRef, finalData).then(() => {
+        savePromise = set(markerRef, finalData).then(() => {
             console.log("Marqueur mis à jour avec succès !");
             reloadMapAndClosePopup();
         });
-
     } else {
-        // Mode création
-        saveMarker(position, date, lieu, positions, note_num, commentaires, creator)
-        .then((result) => { // result contient { key, data }
-            // On met à jour le tempMarker AVANT de le fermer
-            const userProfile = userProfileMap[currentUser.uid]; // On le lit de la map globale
-            const popupHTML = getPopupContent(result.data, userProfile, result.key, {});
-            const markerIcon = createProfileIcon(userProfile); 
-            
-            tempMarker.setIcon(markerIcon);
-            tempMarker.getPopup().setContent(popupHTML);
+        savePromise = saveMarker(position, date, lieu, positions, note_num, commentaires, creator)
+            .then((result) => {
+                if (tempMarker && userProfileMap[currentUser.uid]) {
+                    const userProfile = userProfileMap[currentUser.uid];
+                    const popupHTML = getPopupContent(result.data, userProfile, result.key, {});
+                    const markerIcon = createProfileIcon(userProfile);
+                    tempMarker.setIcon(markerIcon);
+                    if (tempMarker.getPopup()) tempMarker.getPopup().setContent(popupHTML);
+                }
 
-            // On prévient les copains
-            notifyFriendsOfNewMarker(result.data, result.key);
-            
-            reloadMapAndClosePopup(); // Appelle la fonction helper
-        });
+                // On prévient les copains
+                notifyFriendsOfNewMarker(result.data, result.key);
+                reloadMapAndClosePopup();
+            });
     }
 
-    // On vide la mémoire d'édition (déplacé de pop_up_close)
-    window.currentEditingOriginalCreator = null;
-    window.currentEditingKey = null;
+    savePromise
+        .catch((error) => {
+            console.error("Erreur lors de l'enregistrement du marqueur :", error);
+            alert("Erreur lors de l'enregistrement du marqueur. Veuillez réessayer.");
+        })
+        .finally(() => {
+            if (saveBtn) {
+                saveBtn.disabled = false;
+                saveBtn.textContent = originalBtnText;
+            }
+        });
 }
 
 
-function yes_comments(){
-    document.getElementById("comments").classList.remove("active")
-    document.getElementById("overlay").classList.remove("show")
-    document.querySelector('#map').style.pointerEvents = 'auto';
+function yes_comments() {
+    if (!window.auth || !window.auth.currentUser) return;
 
-    // 1. Récupérer les informations
-    var key = document.getElementById("key").innerHTML; // Clé du marqueur
-    var pseudo = window.auth.currentUser.displayName;
-    var photo = window.auth.currentUser.photoURL;
-    var texte = document.getElementById("comment_box").value;
+    var key = document.getElementById("key").textContent;
+    var texte = document.getElementById("comment_box").value.trim();
+
+    if (!texte) {
+        alert("Veuillez écrire un commentaire avant d'enregistrer.");
+        return;
+    }
+
+    const saveBtn = document.getElementById("save-comment-button");
+    const originalBtnText = saveBtn ? saveBtn.textContent : "Enregistrer";
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Enregistrement...";
+    }
+
     var creator_uid = window.auth.currentUser.uid;
+    var pseudo = (userProfileMap[creator_uid] && userProfileMap[creator_uid].displayName) || window.auth.currentUser.displayName;
+    var photo = window.auth.currentUser.photoURL;
 
-    // 2. NOUVELLE LOGIQUE: On crée une référence vers le nouveau dossier 'comments'
-    // (ex: /comments/-Ma_Marker_Key/)
     const commentsRef = ref(db, `comments/${key}`);
-    
-    // 3. On "push" pour générer une clé unique pour le nouveau commentaire
-    // (ex: /comments/-Ma_Marker_Key/-Ma_Comment_Key)
     const newCommentRef = push(commentsRef); 
 
-    // 4. On sauvegarde les données du commentaire
     set(newCommentRef, {
         authorName: pseudo,
         authorPhoto: photo,
@@ -747,47 +899,45 @@ function yes_comments(){
         timestamp: new Date().toISOString()
     }).then(() => {
         console.log("Commentaire ajouté avec succès dans /comments/ !");
-        
-        // 5. On recharge la carte
-        // (on n'a pas besoin de vider la carte, loadMarkers() le fait déjà)
+        pop_up_close_comments();
         notifyOwnerOfComment(key, texte);
         loadMarkers();
     }).catch((error) => {
         console.error("Erreur lors de l'ajout du commentaire :", error);
+        alert("Erreur lors de l'ajout du commentaire. Veuillez réessayer.");
+    }).finally(() => {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = originalBtnText;
+        }
     });
 }
 
 
 // Fonction de connexion avec Google
 function loginWithGoogle() {
+    if (!window.auth || !window.provider) return;
+
     window.signInWithPopup(window.auth, window.provider)
-        .then( async (result) => {
-            // Connexion réussie
+        .then(async (result) => {
             const firebaseUser = result.user;
             const additionalInfo = window.getAdditionalUserInfo(result);
-            const googleProfile = additionalInfo.profile;
+            const googlePicture = additionalInfo && additionalInfo.profile ? additionalInfo.profile.picture : null;
 
-            // On compare le nom en cache de Firebase avec le nom frais de Google
-            if (firebaseUser.photoURL !== googleProfile.picture) {
-                
+            if (googlePicture && firebaseUser.photoURL !== googlePicture) {
                 console.warn("Mise à jour de la photo de profil (Firebase Auth)...");
-                console.log("La photo Google a changé, on la synchronise.");
-
-                // On force la mise à jour de la photo dans Firebase AUTHENTICATION
-                // On NE TOUCHE PAS au displayName, pour préserver le pseudo !
                 await window.updateProfile(firebaseUser, {
-                    photoURL: googleProfile.picture 
+                    photoURL: googlePicture 
                 });
-                
                 console.log("Photo de profil (Auth) mise à jour.");
             }
 
-            // Si les noms sont déjà identiques, on ferme simplement le popup
             login_pop_up_close();
         })
         .catch((error) => {
             if (error.code === 'auth/admin-restricted-operation') {
-                console.warn("Tentative de connexion bloquée (admin-restricted-operation) :", error.customData.email);
+                const email = error.customData && error.customData.email ? error.customData.email : '';
+                console.warn("Tentative de connexion bloquée (admin-restricted-operation) :", email);
                 alert("Accès refusé. Votre compte n'est pas autorisé pour cette application. Veuillez contacter l'administrateur pour obtenir un accès.");
             } else if (error.code === 'auth/popup-closed-by-user') {
                 console.log("Connexion annulée par l'utilisateur.");
@@ -800,9 +950,9 @@ function loginWithGoogle() {
 
 // Fonction de déconnexion
 function logout() {
+    if (!window.auth) return;
     window.signOut(window.auth)
         .then(() => {
-            // Rafraîchir la page après une déconnexion réussie
             window.location.reload();
         })
         .catch((error) => {
@@ -817,70 +967,90 @@ function show_login_popup() {
     document.querySelector('#map').style.pointerEvents = 'none';
 }
 
-// Fermer le popup (fonction existante, déjà définie dans ton code)
+// Fermer le popup de connexion
 function login_pop_up_close() {
     document.getElementById("login-popup").classList.remove("active");
     document.getElementById("overlay").classList.remove("show");
     document.querySelector('#map').style.pointerEvents = 'auto';
 }
 
+function closeActiveNonLoginModal() {
+    if (document.getElementById("informations").classList.contains("active")) {
+        pop_up_close();
+        return true;
+    }
+    if (document.getElementById("comments").classList.contains("active")) {
+        pop_up_close_comments();
+        return true;
+    }
+    if (document.getElementById("friends-popup").classList.contains("active")) {
+        friends_pop_up_close();
+        return true;
+    }
+    if (document.getElementById("profile-popup").classList.contains("active")) {
+        closeProfilePopup();
+        return true;
+    }
+    if (document.getElementById("news-popup").classList.contains("active")) {
+        closeNewsPopup();
+        return true;
+    }
+    return false;
+}
+
 // Mettre à jour l'UI en fonction de l'état de connexion
 function updateUI(user) {
     if (user) {
-        // --- 1. L'UTILISATEUR EST CONNECTÉ ---
-        
-        // On cible le profil de l'utilisateur dans /users/
         const userRef = ref(db, `users/${user.uid}`);
 
-        // On lance la première promesse : lire le profil
         get(userRef).then((userSnapshot) => {
-
             if (userSnapshot.exists()) {
-                // --- 2. UTILISATEUR CONNU (Login normal) ---
                 console.log("Utilisateur connu, synchronisation de la photoURL...");
-                
-                // On lance la deuxième promesse : mettre à jour la photo
                 update(userRef, {
-                    photoURL: user.photoURL
+                    photoURL: user.photoURL || null
                 }).then(() => {
-                    // Une fois la mise à jour terminée, on charge l'app
                     loadApp(user);
-                }); // (on pourrait ajouter un .catch ici si on voulait)
-
+                }).catch((error) => {
+                    console.error("Erreur lors de la mise à jour du profil :", error);
+                    loadApp(user);
+                });
             } else {
-                // --- 3. NOUVEL UTILISATEUR ! (Premier login) ---
                 console.log("Nouvel utilisateur ! Création du profil...");
-                
-                const firstName = user.displayName.split(' ')[0] || "Nouvel utilisateur";
+                const firstName = (user.displayName || "Nouvel utilisateur").split(' ')[0] || "Nouvel utilisateur";
                 
                 const userData = {
                     displayName: firstName,
                     displayName_lowercase: firstName.toLowerCase(),
-                    email: user.email,
-                    photoURL: user.photoURL,
-                    chosen_color: "google" // Valeur par défaut
+                    email: user.email || "",
+                    photoURL: user.photoURL || "",
+                    chosen_color: "google"
                 };
                 
-                // On lance la deuxième promesse : créer l'utilisateur
                 set(userRef, userData).then(() => {
-                    // Une fois la création terminée, on charge l'app
                     loadApp(user);
-                }); // (on pourrait ajouter un .catch ici)
+                }).catch((error) => {
+                    console.error("Erreur lors de la création du profil :", error);
+                });
             }
-
         }).catch((error) => {
-            // Ce .catch() gère les erreurs de LECTURE (get)
             console.error("Erreur lors de la lecture du profil utilisateur :", error);
         });
-        
     } else {
-        // --- 4. L'UTILISATEUR EST DÉCONNECTÉ ---
+        if (typeof notifsUnsubscribe === 'function') {
+            notifsUnsubscribe();
+            notifsUnsubscribe = null;
+        }
+        if (typeof friendReqUnsubscribe === 'function') {
+            friendReqUnsubscribe();
+            friendReqUnsubscribe = null;
+        }
+        knownNotifKeys = null;
+
         document.getElementById('map').setAttribute('disabled', 'true');
         document.getElementById('logout-button').style.display = 'none';
         document.getElementById('friends-button').style.display = 'none';
-        if (document.getElementById('profile-button')) {
-             document.getElementById('profile-button').style.display = 'none';
-        }
+        document.getElementById('profile-button').style.display = 'none';
+        document.getElementById('news-button').style.display = 'none';
         show_login_popup(); 
     }
 }
@@ -891,17 +1061,16 @@ function updateUI(user) {
  * Appelé SEULEMENT après que updateUI ait vérifié/créé le profil.
  */
 function loadApp(user) {
-    // 1. Activation de l'interface
+    login_pop_up_close();
+
     document.getElementById('map').removeAttribute('disabled');
     document.getElementById('logout-button').style.display = 'flex';
     document.getElementById('friends-button').style.display = 'flex';
     document.getElementById('profile-button').style.display = 'flex';
+    document.getElementById('news-button').style.display = 'flex';
     
-    // 2. Chargement de la carte
     loadMarkers();
-
-    listenToMyNotifications(); // On lance l'écoute du dossier Firebase
-
+    listenToMyNotifications();
     updateFriendRequestCount();
 }
 
@@ -916,32 +1085,59 @@ document.getElementById('news-button').addEventListener('click', openNewsPopup);
 document.getElementById('logout-button').addEventListener('click', logout);
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Désactiver la carte par défaut
+    // Désactiver la carte et cacher les boutons auth-only par défaut
     document.getElementById('map').setAttribute('disabled', 'true');
+    document.getElementById('logout-button').style.display = 'none';
+    document.getElementById('friends-button').style.display = 'none';
+    document.getElementById('profile-button').style.display = 'none';
+    document.getElementById('news-button').style.display = 'none';
 
-    
-    window.onAuthStateChanged(window.auth, (user) => {
-        updateUI(user);
+    onFirebaseReady(() => {
+        window.onAuthStateChanged(window.auth, (user) => {
+            updateUI(user);
+        });
     });
     
     if (!window.friendsListenerAdded) {
         document.getElementById('friends-button').addEventListener('click', show_friends_popup);
         document.getElementById('user-search-button').addEventListener('click', searchUsers);
-        window.friendsListenerAdded = true; // Pour éviter les doublons
+        document.getElementById('user-search-input').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchUsers();
+            }
+        });
+        window.friendsListenerAdded = true;
     }
 
     if (document.getElementById('profile-button')) {
         document.getElementById('profile-button').addEventListener('click', openProfilePopup);
     }
+
+    document.querySelectorAll('input[name="rating"]').forEach(radio => {
+        radio.addEventListener('change', updateSelectedRatingLabel);
+    });
+    updateSelectedRatingLabel();
+
+    document.getElementById('overlay').addEventListener('click', function() {
+        closeActiveNonLoginModal();
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            if (!closeActiveNonLoginModal()) {
+                map.closePopup();
+            }
+        }
+    });
     
     // Ajouter le gestionnaire d'événement pour le bouton de localisation
     document.getElementById('locate-button').addEventListener('click', function() {
         map.locate({setView: true, maxZoom: 16});
     });
-    // Écouter l'événement de géolocalisation réussie
+
     function onLocationFound(e) {
-        // Supprimer les anciens cercles de localisation s'ils existent
-        if (typeof locationCircle !== 'undefined') {
+        if (locationCircle) {
             map.removeLayer(locationCircle);
         }
 
@@ -953,8 +1149,7 @@ document.addEventListener('DOMContentLoaded', function() {
             fillOpacity: 0.25
         }).addTo(map);
 
-        // Optionnel: ajouter un marqueur pour indiquer précisément la position
-        if (typeof locationMarker !== 'undefined') {
+        if (locationMarker) {
             map.removeLayer(locationMarker);
         }
 
@@ -968,58 +1163,39 @@ document.addEventListener('DOMContentLoaded', function() {
 
     map.on('locationfound', onLocationFound);
 
-    // Écouter l'événement d'erreur de géolocalisation
     function onLocationError(e) {
         alert("Impossible de vous localiser : " + e.message);
-        map.setView([48.8566, 2.3522], 13); // Centre de Paris
+        map.setView([48.8566, 2.3522], 13);
     }
 
     map.on('locationerror', onLocationError);
 
     map.on('popupopen', function(e) {
-        // 1. On récupère la coordonnée du marqueur
         var latLng = e.popup.getLatLng();
-        // On convertit en "pixels"
         var px = map.project(latLng);
-
-        // On "triche" en déplaçant le point de centrage de 150px vers le BAS
-        // (sur un écran, "bas" = Y positif)
-        // Cela forcera la carte à glisser vers le HAUT,
-        // laissant de la place pour le volet qui s'ouvre d'en bas.
-        
-        
-        // 2. ON VÉRIFIE LA TAILLE DE L'ÉCRAN
-        if (window.innerWidth <= 600) {
-            // --- CAS MOBILE (Volet inférieur) ---
-            px.y -= 200; 
-            
-        } else {
-            // --- CAS ORDINATEUR (Popup centré) ---
-            px.y -= 400;
-        }
+        var mapHeight = map.getSize().y || 600;
+        var offset = Math.min(window.innerWidth <= 600 ? 150 : 200, mapHeight * 0.25);
+        px.y -= offset;
         var newCenter = map.unproject(px);
         map.panTo(newCenter);
     });
-
-    
 });
 
 
 
 // Gerer l'amitié :
 
-// --- Fonctions principales du Popup ---
-
 function show_friends_popup() {
+    if (!window.auth || !window.auth.currentUser) return;
+
+    friendsChanged = false;
     document.getElementById("friends-popup").classList.add("active");
     document.getElementById("overlay").classList.add("show");
     document.querySelector('#map').style.pointerEvents = 'none';
     
-    // Charger les deux listes à l'ouverture
     loadCurrentFriends();
     loadPendingRequests();
     
-    // Vider la recherche
     document.getElementById("user-search-results").innerHTML = "";
     document.getElementById("user-search-input").value = "";
 }
@@ -1029,18 +1205,17 @@ function friends_pop_up_close() {
     document.getElementById("overlay").classList.remove("show");
     document.querySelector('#map').style.pointerEvents = 'auto';
     
-    // Recharger les marqueurs sur la carte
-    map.eachLayer(function(layer) {
-        if (layer instanceof L.Marker) {
-            map.removeLayer(layer);
-        }
-    });
-    loadMarkers(); // (Cette fonction sera mise à jour à l'Étape 4)
+    if (friendsChanged) {
+        friendsChanged = false;
+        loadMarkers();
+    }
 }
 
 
 async function searchUsers() {
-    const searchInput = document.getElementById("user-search-input").value.toLowerCase();
+    if (!window.auth || !window.auth.currentUser) return;
+
+    const searchInput = document.getElementById("user-search-input").value.trim().toLowerCase();
     const resultsContainer = document.getElementById("user-search-results");
     resultsContainer.innerHTML = "<i>Recherche...</i>";
 
@@ -1075,29 +1250,28 @@ async function searchUsers() {
         
         const userData = usersData[userId];
         const relationStatus = relations[userId];
-
-        // --- AJOUT : On récupère la photo ---
-        const photoURL = userData.photoURL || './icons_map/default-avatar.png';
-        const imageHTML = `<img src="${photoURL}" class="result-avatar" onerror="this.src='./icons_map/default-avatar.png'">`;
-        // --- FIN AJOUT ---
+        const displayName = userData.displayName || 'Utilisateur';
+        const safeName = escapeHTML(displayName);
+        const safeUserId = escapeHTML(userId);
+        const photoURL = escapeHTML(userData.photoURL || './icons_map/default-avatar.png');
+        const imageHTML = `<img src="${photoURL}" referrerpolicy="no-referrer" class="result-avatar" onerror="this.src='./icons_map/default-avatar.png'">`;
 
         let buttonHTML = "";
         if (relationStatus === "friends") {
-            buttonHTML = `<button disabled>Amis</button>`;
+            buttonHTML = `<button type="button" disabled>Amis</button>`;
         } else if (relationStatus === "sent") {
-            buttonHTML = `<button disabled>Demande envoyée</button>`;
+            buttonHTML = `<button type="button" disabled>Demande envoyée</button>`;
         } else if (relationStatus === "pending") {
-            buttonHTML = `<button class="accept" onclick="acceptFriendRequest('${userId}', '${userData.displayName}')">Accepter</button>`;
+            buttonHTML = `<button type="button" class="accept" data-uid="${safeUserId}" data-name="${safeName}" onclick="acceptFriendRequest(this.dataset.uid, this.dataset.name)">Accepter</button>`;
         } else {
-            buttonHTML = `<button onclick="sendFriendRequest('${userId}', '${userData.displayName}')">Ajouter</button>`;
+            buttonHTML = `<button type="button" data-uid="${safeUserId}" data-name="${safeName}" onclick="sendFriendRequest(this.dataset.uid, this.dataset.name)">Ajouter</button>`;
         }
 
-        // --- MODIFICATION : On ajoute l'image et une div ---
         htmlToRender.push(`
             <div class="user-result">
                 <div class="user-result-identity">
                     ${imageHTML}
-                    <span>${userData.displayName}</span>
+                    <span>${safeName}</span>
                 </div>
                 ${buttonHTML}
             </div>
@@ -1112,46 +1286,45 @@ async function searchUsers() {
 }
 
 async function sendFriendRequest(friendId, friendName) {
+    if (!window.auth || !window.auth.currentUser) return;
     const currentUserId = window.auth.currentUser.uid;
 
-    // Statut "sent" (envoyé) pour l'expéditeur
     const userRef = ref(db, `friendships/${currentUserId}/${friendId}`);
     await set(userRef, "sent");
 
-    // Statut "pending" (en attente) pour le destinataire
     const friendRef = ref(db, `friendships/${friendId}/${currentUserId}`);
     await set(friendRef, "pending");
 
     alert(`Demande d'ami envoyée à ${friendName} !`);
-    searchUsers(); // Rafraîchir les résultats de recherche
+    searchUsers();
 }
 
 async function acceptFriendRequest(friendId, friendName) {
+    if (!window.auth || !window.auth.currentUser) return;
     const currentUserId = window.auth.currentUser.uid;
 
-    // Les deux deviennent "friends"
     const userRef = ref(db, `friendships/${currentUserId}/${friendId}`);
     await set(userRef, "friends");
 
     const friendRef = ref(db, `friendships/${friendId}/${currentUserId}`);
     await set(friendRef, "friends");
 
+    friendsChanged = true;
     alert(`Vous êtes maintenant ami avec ${friendName} !`);
     
-    // Rafraîchir les deux listes dans le popup
     loadCurrentFriends();
     loadPendingRequests();
-    searchUsers(); // Rafraîchir aussi la recherche si elle est ouverte
-
-    updateFriendRequestCount();
+    if (document.getElementById("user-search-input").value.trim().length >= 3) {
+        searchUsers();
+    }
 }
 
 async function declineFriendRequest(friendId, friendName) {
+    if (!window.auth || !window.auth.currentUser) return;
     if (!confirm(`Voulez-vous vraiment refuser la demande de ${friendName} ?`)) return;
 
     const currentUserId = window.auth.currentUser.uid;
 
-    // On supprime les entrées des deux côtés
     const userRef = ref(db, `friendships/${currentUserId}/${friendId}`);
     await remove(userRef);
 
@@ -1159,47 +1332,48 @@ async function declineFriendRequest(friendId, friendName) {
     await remove(friendRef);
 
     alert(`Demande de ${friendName} refusée.`);
-    loadPendingRequests(); // Rafraîchir la liste des demandes
-
-    updateFriendRequestCount();
+    loadPendingRequests();
 }
 
 async function removeFriend(friendId, friendName) {
+    if (!window.auth || !window.auth.currentUser) return;
     if (!confirm(`Voulez-vous vraiment retirer ${friendName} de vos amis ?`)) return;
 
     const currentUserId = window.auth.currentUser.uid;
 
-    // On supprime les entrées des deux côtés
     const userRef = ref(db, `friendships/${currentUserId}/${friendId}`);
     await remove(userRef);
 
     const friendRef = ref(db, `friendships/${friendId}/${currentUserId}`);
     await remove(friendRef);
 
+    friendsChanged = true;
     alert(`${friendName} a été retiré(e) de vos amis.`);
-    loadCurrentFriends(); // Rafraîchir la liste d'amis
+    loadCurrentFriends();
 }
 
 /**
- * Compte les demandes d'amis en attente et met à jour le badge.
+ * Écoute en temps réel les demandes d'amis en attente et met à jour le badge.
  */
 function updateFriendRequestCount() {
-    // Sécurité : ne rien faire si on n'est pas connecté
     if (!window.auth || !window.auth.currentUser) {
         return;
+    }
+
+    if (typeof friendReqUnsubscribe === 'function') {
+        friendReqUnsubscribe();
+        friendReqUnsubscribe = null;
     }
     
     const currentUserId = window.auth.currentUser.uid;
     const badge = document.getElementById('friend-request-badge');
-    
     const friendsRef = ref(db, `friendships/${currentUserId}`);
 
-    get(friendsRef).then((snapshot) => {
+    friendReqUnsubscribe = onValue(friendsRef, (snapshot) => {
         let pendingCount = 0;
         
         if (snapshot.exists()) {
             const relations = snapshot.val();
-            // On compte combien de relations sont "pending"
             for (const friendId in relations) {
                 if (relations[friendId] === "pending") {
                     pendingCount++;
@@ -1207,17 +1381,15 @@ function updateFriendRequestCount() {
             }
         }
         
-        // On met à jour le badge
         if (pendingCount > 0) {
             badge.innerText = pendingCount;
-            badge.style.display = 'flex'; // On le montre
+            badge.style.display = 'flex';
         } else {
-            badge.style.display = 'none'; // On le cache
+            badge.style.display = 'none';
         }
-        
-    }).catch(error => {
+    }, (error) => {
         console.error("Erreur lors de la mise à jour du compteur d'amis :", error);
-        badge.style.display = 'none'; // Cacher en cas d'erreur
+        badge.style.display = 'none';
     });
 }
 
@@ -1225,6 +1397,7 @@ function updateFriendRequestCount() {
 // --- Fonctions d'affichage des listes ---
 
 async function loadCurrentFriends() {
+    if (!window.auth || !window.auth.currentUser) return;
     const currentUserId = window.auth.currentUser.uid;
     const listContainer = document.getElementById("current-friends-list");
     listContainer.innerHTML = "<i>Chargement...</i>";
@@ -1248,21 +1421,24 @@ async function loadCurrentFriends() {
                 promises.push(
                     get(ref(db, `users/${friendId}`)).then(userSnapshot => {
                         let friendName = "Utilisateur inconnu";
-                        let photoURL = './icons_map/default-avatar.png'; // Défaut
+                        let photoURL = './icons_map/default-avatar.png';
 
                         if (userSnapshot.exists()) {
-                            friendName = userSnapshot.val().displayName;
+                            friendName = userSnapshot.val().displayName || "Utilisateur inconnu";
                             photoURL = userSnapshot.val().photoURL || './icons_map/default-avatar.png';
                         }
+
+                        const safeName = escapeHTML(friendName);
+                        const safeId = escapeHTML(friendId);
+                        const safePhoto = escapeHTML(photoURL);
                         
-                        // --- MODIFICATION : Template HTML mis à jour ---
                         return `
                             <div class="friend-item">
                                 <div class="user-result-identity">
-                                    <img src="${photoURL}" class="result-avatar" onerror="this.src='./icons_map/default-avatar.png'">
-                                    <span>${friendName}</span>
+                                    <img src="${safePhoto}" referrerpolicy="no-referrer" class="result-avatar" onerror="this.src='./icons_map/default-avatar.png'">
+                                    <span>${safeName}</span>
                                 </div>
-                                <button onclick="removeFriend('${friendId}', '${friendName}')">Retirer</button>
+                                <button type="button" data-uid="${safeId}" data-name="${safeName}" onclick="removeFriend(this.dataset.uid, this.dataset.name)">Retirer</button>
                             </div>
                         `;
                     }).catch(err => {
@@ -1289,6 +1465,7 @@ async function loadCurrentFriends() {
 
 
 async function loadPendingRequests() {
+    if (!window.auth || !window.auth.currentUser) return;
     const currentUserId = window.auth.currentUser.uid;
     const listContainer = document.getElementById("pending-friends-list");
     listContainer.innerHTML = "<i>Chargement...</i>";
@@ -1313,23 +1490,26 @@ async function loadPendingRequests() {
                 promises.push(
                     get(ref(db, `users/${friendId}`)).then(userSnapshot => {
                         let friendName = "Utilisateur inconnu";
-                        let photoURL = './icons_map/default-avatar.png'; // Défaut
+                        let photoURL = './icons_map/default-avatar.png';
 
                         if (userSnapshot.exists()) {
-                            friendName = userSnapshot.val().displayName;
+                            friendName = userSnapshot.val().displayName || "Utilisateur inconnu";
                             photoURL = userSnapshot.val().photoURL || './icons_map/default-avatar.png';
                         }
 
-                        // --- MODIFICATION : Template HTML mis à jour ---
+                        const safeName = escapeHTML(friendName);
+                        const safeId = escapeHTML(friendId);
+                        const safePhoto = escapeHTML(photoURL);
+
                         return `
                             <div class="pending-item">
                                 <div class="user-result-identity">
-                                    <img src="${photoURL}" class="result-avatar" onerror="this.src='./icons_map/default-avatar.png'">
-                                    <span>${friendName}</span>
+                                    <img src="${safePhoto}" referrerpolicy="no-referrer" class="result-avatar" onerror="this.src='./icons_map/default-avatar.png'">
+                                    <span>${safeName}</span>
                                 </div>
                                 <div>
-                                    <button class="accept" onclick="acceptFriendRequest('${friendId}', '${friendName}')">Accepter</button>
-                                    <button class="decline" onclick="declineFriendRequest('${friendId}', '${friendName}')">Refuser</button>
+                                    <button type="button" class="accept" data-uid="${safeId}" data-name="${safeName}" onclick="acceptFriendRequest(this.dataset.uid, this.dataset.name)">Accepter</button>
+                                    <button type="button" class="decline" data-uid="${safeId}" data-name="${safeName}" onclick="declineFriendRequest(this.dataset.uid, this.dataset.name)">Refuser</button>
                                 </div>
                             </div>
                         `;
@@ -1362,30 +1542,22 @@ async function loadPendingRequests() {
  * @param {string} commentKey - L'ID du commentaire à supprimer
  */
 function removeComment(markerKey, commentKey) {
-    // Vérification de sécurité (au cas où le bouton s'afficherait par erreur)
+    if (!window.auth || !window.auth.currentUser) return;
+
     if (window.auth.currentUser.uid !== ADMIN_UID) {
         alert("Action réservée à l'administrateur.");
         return;
     }
 
-    // Confirmation
     if (!confirm("ADMIN : Voulez-vous vraiment supprimer ce commentaire ? Cette action est irréversible.")) {
         return;
     }
 
-    // On crée la référence vers le commentaire
     const commentRef = ref(db, `comments/${markerKey}/${commentKey}`);
 
-    // On supprime
     remove(commentRef)
         .then(() => {
             console.log("Commentaire supprimé avec succès par l'admin.");
-            // On recharge la carte pour que le popup se mette à jour
-            map.eachLayer(function(layer) {
-                if (layer instanceof L.Marker) {
-                    map.removeLayer(layer);
-                }
-            });
             loadMarkers();
         })
         .catch((error) => {
@@ -1399,6 +1571,8 @@ function removeComment(markerKey, commentKey) {
  * (Charge les couleurs et pré-remplit les champs)
  */
 function openProfilePopup() {
+    if (!window.auth || !window.auth.currentUser) return;
+
     const uid = window.auth.currentUser.uid;
     const userRef = ref(db, `users/${uid}`);
 
@@ -1414,9 +1588,9 @@ function openProfilePopup() {
         document.getElementById('profile-name-input').value = userData.displayName || "";
         
         // --- 2. Définir l'icône actuelle ---
-        const currentColor = userData.chosen_color || "google"; // Par défaut, c'est la photo Google
+        const currentColor = userData.chosen_color || "google";
         let previewIconSrc;
-        let googlePhotoUrl = userData.photoURL; // Stocker la photo Google
+        let googlePhotoUrl = userData.photoURL;
 
         if (currentColor === "google") {
             const proxyImageURL = googlePhotoUrl ?
@@ -1427,35 +1601,33 @@ function openProfilePopup() {
             previewIconSrc = ICON_COLOR_MAP[currentColor] || ICON_COLOR_MAP["black"];
         }
 
-        document.getElementById('profile-icon-preview').src = previewIconSrc;
+        const previewEl = document.getElementById('profile-icon-preview');
+        previewEl.onerror = () => { previewEl.src = './icons_map/default-avatar.png'; };
+        previewEl.src = previewIconSrc;
         
         // --- 3. Construire la grille de couleurs ---
         const grid = document.getElementById('icon-color-grid');
-        grid.innerHTML = ''; // Vider la grille
+        grid.innerHTML = '';
         
-        // On ajoute la photo Google comme première option
         const googlePhotoOption = document.createElement('div');
         googlePhotoOption.className = 'color-choice';
-        googlePhotoOption.dataset.color = "google"; // L'ID "google"
+        googlePhotoOption.dataset.color = "google";
         googlePhotoOption.title = "Utiliser ma photo de profil Google";
-        // On utilise l'URL de prévisualisation qu'on a déjà
         const googlePreviewSrc = (currentColor === "google") ? previewIconSrc : (googlePhotoUrl ? `https://images.weserv.nl/?url=${encodeURIComponent(googlePhotoUrl)}&w=80&h=80&t=circle` : './icons_map/default-avatar.png');
-        googlePhotoOption.innerHTML = `<img src="${googlePreviewSrc}" alt="Photo Google">`;
+        googlePhotoOption.innerHTML = `<img src="${escapeHTML(googlePreviewSrc)}" referrerpolicy="no-referrer" alt="Photo Google" onerror="this.src='./icons_map/default-avatar.png'">`;
         if (currentColor === "google") {
             googlePhotoOption.classList.add('selected');
         }
         googlePhotoOption.onclick = () => selectColor(googlePhotoOption);
         grid.appendChild(googlePhotoOption);
 
-        // On ajoute les autres couleurs (sauf "google")
         for (const colorName in ICON_COLOR_MAP) {
-            if (colorName === "google") continue; // On l'a déjà mis
+            if (colorName === "google") continue;
             
             const colorDiv = document.createElement('div');
             colorDiv.className = 'color-choice';
             colorDiv.dataset.color = colorName;
             colorDiv.title = colorName;
-            // On ne met QUE l'image de fond. On ne touche plus à la couleur de fond.
             colorDiv.style.backgroundImage = `url(${ICON_COLOR_MAP[colorName]})`;
             
             if (currentColor === colorName) {
@@ -1479,20 +1651,16 @@ function openProfilePopup() {
  * CRÉATION 2/5 : Gère le clic sur une couleur dans la grille
  */
 function selectColor(selectedColorElement) {
-    // On enlève "selected" de tous les autres
     document.querySelectorAll('#icon-color-grid .color-choice').forEach(el => {
         el.classList.remove('selected');
     });
     
-    // On ajoute "selected" à celui sur lequel on a cliqué
     selectedColorElement.classList.add('selected');
     
-    // On met à jour la grosse image de prévisualisation
     const selectedColor = selectedColorElement.dataset.color;
     let previewIconSrc;
 
     if (selectedColor === "google") {
-        // On va chercher l'image de la photo google (qui est dans la grille)
         previewIconSrc = selectedColorElement.querySelector('img').src;
     } else {
         previewIconSrc = ICON_COLOR_MAP[selectedColor];
@@ -1514,43 +1682,40 @@ function closeProfilePopup() {
  * CRÉATION 4/5 : ENREGISTRE LES CHANGEMENTS DU PROFIL
  */
 function saveProfile() {
+    if (!window.auth || !window.auth.currentUser) return;
+
     const uid = window.auth.currentUser.uid;
-    const newName = document.getElementById('profile-name-input').value;
+    const newName = document.getElementById('profile-name-input').value.trim();
     
     if (!newName) {
         alert("Le pseudo ne peut pas être vide.");
         return;
     }
     
-    // On trouve quelle couleur est sélectionnée
     const selectedColorEl = document.querySelector('.color-choice.selected');
     if (!selectedColorEl) {
         alert("Veuillez sélectionner une icône.");
         return;
     }
     
-    const newColor = selectedColorEl.dataset.color; // ex: "red" ou "google"
+    const newColor = selectedColorEl.dataset.color;
 
-    // --- 1. On prépare les mises à jour pour la Realtime Database ---
     const updates = {};
     updates[`/users/${uid}/displayName`] = newName;
     updates[`/users/${uid}/displayName_lowercase`] = newName.toLowerCase();
-    updates[`/users/${uid}/chosen_color`] = newColor; // On sauvegarde la couleur
+    updates[`/users/${uid}/chosen_color`] = newColor;
         
-    // --- 2. On met aussi à jour le profil Firebase Auth (juste le nom) ---
-    const authUpdatePromise = updateProfile(auth.currentUser, { 
+    const authUpdatePromise = window.updateProfile(window.auth.currentUser, { 
         displayName: newName 
     });
 
-    // --- 3. On lance les deux mises à jour ---
     Promise.all([
-        update(ref(db), updates), // Met à jour la Realtime Database
-        authUpdatePromise       // Met à jour Firebase Auth
+        update(ref(db), updates),
+        authUpdatePromise
     ]).then(() => {
-        // --- 4. TOUT est fini et sauvegardé ---
         console.log("Profil mis à jour avec succès !");
         closeProfilePopup();
-        loadMarkers(); // Recharge la carte avec le nouveau nom/couleur
+        loadMarkers();
         
     }).catch(error => {
         console.error("Erreur lors de la sauvegarde du profil :", error);
@@ -1565,12 +1730,9 @@ function saveProfile() {
 function createProfileIcon(userProfile) {
     if (!userProfile) userProfile = {}; 
     
-    // On récupère la couleur choisie, sinon "google"
     const color = userProfile.chosen_color || "google";
 
     if (color === "google") {
-        // --- CAS 1 : L'utilisateur veut sa photo Google ---
-        // On utilise le code de l'icône ronde avec bordure
         const photoToUse = userProfile.photoURL || null;
         
         const proxyImageURL = photoToUse ?
@@ -1579,7 +1741,7 @@ function createProfileIcon(userProfile) {
 
         const iconHTML = `
             <div class="profile-marker-container">
-                <img src="${proxyImageURL}" class="profile-marker-image" onerror="this.src='./icons_map/default-avatar.png'">
+                <img src="${proxyImageURL}" referrerpolicy="no-referrer" class="profile-marker-image" onerror="this.src='./icons_map/default-avatar.png'">
             </div>
         `;
 
@@ -1592,11 +1754,7 @@ function createProfileIcon(userProfile) {
         });
         
     } else {
-        // --- CAS 2 : L'utilisateur a choisi une couleur ---
-        // On utilise une icône Leaflet standard (L.Icon)
-        
-        // On va chercher le chemin de l'image (ex: './icons_map/boutique-de-sexe-red.png')
-        const iconPath = ICON_COLOR_MAP[color] || ICON_COLOR_MAP["black"]; // "black" par défaut
+        const iconPath = ICON_COLOR_MAP[color] || ICON_COLOR_MAP["black"];
         
         return L.icon({
             iconUrl: iconPath,
@@ -1607,7 +1765,6 @@ function createProfileIcon(userProfile) {
     }
 }
 
-// AJOUTEZ CETTE VARIABLE GLOBALE (au début de votre script)
 var currentFormPage = 1;
 
 /**
@@ -1615,20 +1772,38 @@ var currentFormPage = 1;
  * @param {number} pageNumber - Le numéro de la page (1-4)
  */
 function showFormPage(pageNumber) {
+    if (pageNumber < 1) pageNumber = 1;
+    if (pageNumber > 4) pageNumber = 4;
     currentFormPage = pageNumber;
     
-    // Cache toutes les pages
     document.querySelectorAll('#informations .form-page').forEach(page => {
         page.style.display = 'none';
         page.classList.remove('active-page');
     });
     
-    // Affiche la page ciblée
     const targetPage = document.querySelector(`#informations .form-page[data-page="${pageNumber}"]`);
     if (targetPage) {
         targetPage.style.display = 'block';
         targetPage.classList.add('active-page');
     }
+
+    document.querySelectorAll('.form-steps .step-dot').forEach(dot => {
+        const step = Number(dot.dataset.step);
+        dot.classList.toggle('active', step === pageNumber);
+        dot.classList.toggle('completed', step < pageNumber);
+    });
+}
+
+function updateSelectedRatingLabel() {
+    const selected = document.querySelector('input[name="rating"]:checked');
+    const labelEl = document.getElementById('selected-rating-label');
+    if (!labelEl) return;
+    if (!selected) {
+        labelEl.textContent = 'Pas de note';
+        return;
+    }
+    const assocLabel = document.querySelector(`label[for="${selected.id}"]`);
+    labelEl.textContent = (assocLabel && assocLabel.title) ? assocLabel.title : 'Pas de note';
 }
 
 /**
@@ -1649,8 +1824,6 @@ function formPrev() {
 // == SYSTÈME DE NEWSLETTER / NOTIFICATIONS IN-APP ==
 // =================================================
 
-// Dictionnaire pour retrouver les markers Leaflet par leur ID Firebase
-// (Indispensable pour ouvrir le popup au clic sur la notif)
 const NOTIF_PHRASES = [
     "vient de marquer son territoire ! 🐕",
     "a ajouté un nouveau spot coquin... 👀",
@@ -1670,66 +1843,90 @@ function getRandomPhrase() {
     return NOTIF_PHRASES[index];
 }
 
-window.allLeafletMarkers = {}; 
-
 // 1. Ouvrir/Fermer le Popup
 function openNewsPopup() {
+    if (!window.auth || !window.auth.currentUser) return;
+
     document.getElementById("news-popup").classList.add("active");
     document.getElementById("overlay").classList.add("show");
+    document.querySelector('#map').style.pointerEvents = 'none';
     
-    // Si Admin, on montre le panneau spécial
-    if (window.auth.currentUser.uid === ADMIN_UID) {
-        document.getElementById("admin-news-panel").style.display = "block";
-    }
+    document.getElementById("admin-news-panel").style.display =
+        (window.auth.currentUser.uid === ADMIN_UID) ? "block" : "none";
 }
+
 function closeNewsPopup() {
     document.getElementById("news-popup").classList.remove("active");
     document.getElementById("overlay").classList.remove("show");
+    document.querySelector('#map').style.pointerEvents = 'auto';
 }
 
 // 2. Écouter mes notifications (Lecture + Badge)
 function listenToMyNotifications() {
+    if (!window.auth || !window.auth.currentUser) return;
+
+    if (typeof notifsUnsubscribe === 'function') {
+        notifsUnsubscribe();
+        notifsUnsubscribe = null;
+    }
+    knownNotifKeys = null;
+
     const uid = window.auth.currentUser.uid;
     const notifsRef = ref(db, `notifications/${uid}`);
     
-    // On écoute les changements en temps réel
-    onValue(notifsRef, (snapshot) => {
+    notifsUnsubscribe = onValue(notifsRef, (snapshot) => {
         const listContainer = document.getElementById("news-list");
         const badge = document.getElementById("news-badge");
         
         if (!snapshot.exists()) {
+            knownNotifKeys = new Set();
             listContainer.innerHTML = '<p style="text-align: center; color: #888; padding: 20px;">Rien à signaler pour l\'instant 😴</p>';
             badge.style.display = 'none';
             return;
         }
 
         const notifs = snapshot.val();
+        const currentKeys = new Set(Object.keys(notifs));
+
+        // Ne recharger les marqueurs que lorsqu'une NOUVELLE notification de carte/commentaire arrive
+        let hasNewMapActivity = false;
+        if (knownNotifKeys !== null) {
+            for (const [k, val] of Object.entries(notifs)) {
+                if (!knownNotifKeys.has(k) && val && (val.type === 'marker_add' || val.type === 'comment_add')) {
+                    hasNewMapActivity = true;
+                    break;
+                }
+            }
+        }
+        knownNotifKeys = currentKeys;
+
         let html = "";
         let count = 0;
         
-        // On convertit en tableau pour trier par date (plus récent en haut)
         const notifArray = Object.entries(notifs).map(([key, val]) => ({ key, ...val }));
-        notifArray.sort((a, b) => b.timestamp - a.timestamp);
+        notifArray.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
         notifArray.forEach(n => {
             count++;
             
-            // Si la notif contient des coordonnées (lat/lng), on ajoute l'action de clic
-            let clickAction = "";
+            let clickAttr = "";
             let locationHTML = "";
+            const safeTitle = escapeHTML(n.title || "Notification");
+            const safeBody = escapeHTML(n.body || "");
+            const safeKey = escapeHTML(n.key);
             
-            if (n.lat && n.lng) {
-                // On passe les infos au gestionnaire de clic
-                // On met des guillemets simples échappés pour les strings
-                const lieuSafe = n.locationName ? n.locationName.replace(/'/g, "\\'") : "Lieu";
-                clickAction = `onclick="openAndDismiss(${n.lat}, ${n.lng}, '${n.markerKey}', '${lieuSafe}', '${n.key}')"`;
-                locationHTML = `<div class="notif-location">Voir : ${n.locationName || "Sur la carte"}</div>`;
+            if (n.lat !== undefined && n.lng !== undefined && n.lat !== null && n.lng !== null) {
+                const safeLocName = escapeHTML(n.locationName || "Lieu");
+                const safeMarkerKey = escapeHTML(n.markerKey || "");
+                clickAttr = `data-lat="${escapeHTML(n.lat)}" data-lng="${escapeHTML(n.lng)}" data-marker-key="${safeMarkerKey}" data-location-name="${safeLocName}" data-notif-key="${safeKey}" onclick="openAndDismissFromEl(this)"`;
+                locationHTML = `<div class="notif-location">Voir : ${escapeHTML(n.locationName || "Sur la carte")}</div>`;
             }
 
             html += `
-            <div class="notif-item" ${clickAction}>
-                <div class="notif-title">${n.title}</div>
-                <div class="notif-body">${n.body}</div>
+            <div class="notif-item" ${clickAttr}>
+                <button type="button" class="notif-dismiss-btn" title="Supprimer cette notification" data-notif-key="${safeKey}" onclick="event.stopPropagation(); dismissNotification(this.dataset.notifKey)">&times;</button>
+                <div class="notif-title">${safeTitle}</div>
+                <div class="notif-body">${safeBody}</div>
                 ${locationHTML}
             </div>
             `;
@@ -1737,94 +1934,99 @@ function listenToMyNotifications() {
 
         listContainer.innerHTML = html;
         
-        // Gestion du badge rouge
         if (count > 0) {
             badge.innerText = count;
             badge.style.display = "flex";
         } else {
             badge.style.display = "none";
         }
-        loadMarkers();
+
+        if (hasNewMapActivity) {
+            loadMarkers();
+        }
     });
 }
 
-
-// Fonction qui ouvre le lieu PUIS supprime la notif
-window.openAndDismiss = function(lat, lng, markerKey, locationName, notifKey) {
-    // 1. On lance le déplacement (Ta fonction existante)
-    window.goToLocation(lat, lng, markerKey, locationName);
-
-    // 2. On supprime la notification de la base de données
+window.dismissNotification = function(notifKey) {
+    if (!window.auth || !window.auth.currentUser || !notifKey) return;
     const uid = window.auth.currentUser.uid;
     const notifRef = ref(db, `notifications/${uid}/${notifKey}`);
-    
-    remove(notifRef).then(() => {
-        console.log("Notification supprimée après clic !");
-    }).catch(error => {
+    remove(notifRef).catch(error => {
         console.error("Erreur suppression notif :", error);
     });
 };
 
+window.openAndDismissFromEl = function(el) {
+    const lat = Number(el.dataset.lat);
+    const lng = Number(el.dataset.lng);
+    const markerKey = el.dataset.markerKey || '';
+    const locationName = el.dataset.locationName || 'Lieu';
+    const notifKey = el.dataset.notifKey || '';
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        window.openAndDismiss(lat, lng, markerKey, locationName, notifKey);
+    }
+};
+
+// Fonction qui ouvre le lieu PUIS supprime la notif
+window.openAndDismiss = function(lat, lng, markerKey, locationName, notifKey) {
+    window.goToLocation(lat, lng, markerKey, locationName);
+
+    if (notifKey) {
+        window.dismissNotification(notifKey);
+    }
+};
+
 // 3. Action : Aller sur le lieu (Clic notif)
 window.goToLocation = function(lat, lng, markerKey, lieuName) {
-    // 1. Fermer le popup news
     closeNewsPopup();
     
-    // 2. Bouger la carte (Animation fluide)
     map.flyTo([lat, lng], 16, { duration: 1.5 });
     
-    // 3. Essayer d'ouvrir le popup du marker
-    // On attend un peu que le zoom finisse
     setTimeout(() => {
         const marker = window.allLeafletMarkers[markerKey];
         if (marker) {
             marker.openPopup();
         } else {
             console.warn("Marker non trouvé sur la carte (peut-être filtré ?)");
-            // Fallback : on met juste un marker temporaire pour montrer le lieu
             L.popup()
                 .setLatLng([lat, lng])
-                .setContent(`<b>${lieuName}</b><br>Ce marker n'est pas affiché actuellement.`)
+                .setContent(`<b>${escapeHTML(lieuName || 'Lieu')}</b><br>Ce marqueur n'est pas affiché actuellement.`)
                 .openOn(map);
         }
     }, 1600);
-}
+};
 
 // 4. Action : Tout effacer
 function clearAllNotifications() {
+    if (!window.auth || !window.auth.currentUser) return;
     const uid = window.auth.currentUser.uid;
-    if(confirm("Tout marquer comme lu et effacer ?")) {
+    if (confirm("Tout marquer comme lu et effacer ?")) {
         remove(ref(db, `notifications/${uid}`));
     }
 }
 
 // 5. FONCTION D'ENVOI (Appelée quand on crée un marker)
-// À appeler dans yes() après la création du marker
 async function notifyFriendsOfNewMarker(markerData, markerKey) {
+    if (!window.auth || !window.auth.currentUser) return;
     const currentUser = window.auth.currentUser;
     const friendsRef = ref(db, `friendships/${currentUser.uid}`);
     
-    // 1. On récupère la liste des amis
     const snapshot = await get(friendsRef);
     if (!snapshot.exists()) return;
     
     const relations = snapshot.val();
-    const myName = currentUser.displayName;
+    const myName = (userProfileMap[currentUser.uid] && userProfileMap[currentUser.uid].displayName) || currentUser.displayName || 'Un ami';
     const lieu = markerData.lieu || "un lieu mystère";
 
     const phrase = getRandomPhrase();
-    // 2. On parcourt les amis
     for (const friendId in relations) {
         if (relations[friendId] === "friends") {
-            
-            // 3. On écrit dans LEUR boîte de notifs
             const notifRef = push(ref(db, `notifications/${friendId}`));
             
             set(notifRef, {
                 title: `Nouvelle activité de ${myName} !`,
                 body: `${myName} ${phrase}`,
                 timestamp: Date.now(),
-                // Données pour le clic :
                 lat: markerData.position[0],
                 lng: markerData.position[1],
                 markerKey: markerKey,
@@ -1838,17 +2040,15 @@ async function notifyFriendsOfNewMarker(markerData, markerKey) {
 
 // 6. FONCTION ADMIN (Broadcast global)
 async function sendAdminBroadcast() {
+    if (!window.auth || !window.auth.currentUser) return;
     if (window.auth.currentUser.uid !== ADMIN_UID) return;
     
-    const title = document.getElementById("admin-msg-title").value;
-    const body = document.getElementById("admin-msg-body").value;
+    const title = document.getElementById("admin-msg-title").value.trim();
+    const body = document.getElementById("admin-msg-body").value.trim();
     
     if (!title || !body) return alert("Remplis le titre et le message !");
     
     if (!confirm("Envoyer ce message à TOUS les utilisateurs de l'app ?")) return;
-    
-    // Aïe, en NoSQL c'est dur d'écrire à tout le monde sans serveur.
-    // On va devoir lire la liste des users et boucler (Méthode "Bourrin" mais OK pour < 1000 users)
     
     const usersSnap = await get(ref(db, 'users'));
     if (!usersSnap.exists()) return;
@@ -1859,7 +2059,7 @@ async function sendAdminBroadcast() {
     for (const userId in users) {
         const notifRef = push(ref(db, `notifications/${userId}`));
         set(notifRef, {
-            title: `📢 ${title}`, // Petit emoji haut-parleur
+            title: `📢 ${title}`,
             body: body,
             timestamp: Date.now(),
             type: "admin_msg"
@@ -1873,9 +2073,8 @@ async function sendAdminBroadcast() {
     closeNewsPopup();
 }
 
-// Remplace cette fonction dans script_map.js
-
 async function notifyOwnerOfComment(markerKey, commentText) {
+    if (!window.auth || !window.auth.currentUser) return;
     const currentUser = window.auth.currentUser;
     const markerRef = ref(db, `markers/${markerKey}`);
     
@@ -1886,17 +2085,15 @@ async function notifyOwnerOfComment(markerKey, commentText) {
     const ownerId = markerData.creator_id;
     const spotName = markerData.lieu || "Emplacement";
     
-    // On ne se notifie pas soi-même
     if (ownerId === currentUser.uid) return;
 
-    // On coupe le texte s'il est trop long
+    const myName = (userProfileMap[currentUser.uid] && userProfileMap[currentUser.uid].displayName) || currentUser.displayName || 'Un ami';
     const shortText = commentText.length > 40 ? commentText.substring(0, 40) + "..." : commentText;
     
     const notifRef = push(ref(db, `notifications/${ownerId}`));
     
     set(notifRef, {
-        title: `💬 Nouveau com' de ${currentUser.displayName}`,
-        // --- CHANGEMENT ICI : Le texte d'abord, le spot entre parenthèses ---
+        title: `💬 Nouveau com' de ${myName}`,
         body: `"${shortText}"`,
         timestamp: Date.now(),
         lat: markerData.position[0],
