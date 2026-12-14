@@ -74,6 +74,23 @@
             
             <div class="form-page" data-page="2">
                 <p class="header_popup">Position·s</p>
+                <div class="positions-tabs" role="tablist" aria-label="Catégorie de partenaires">
+                    <button type="button" class="pos-tab-btn active" data-group="hf" onclick="switchPositionsTab('hf')">
+                        <span class="pos-tab-dots"><i class="dot-m"></i><i class="dot-f"></i></span>
+                        <span>H / F</span>
+                        <span class="pos-tab-count" data-count-for="hf"></span>
+                    </button>
+                    <button type="button" class="pos-tab-btn" data-group="hh" onclick="switchPositionsTab('hh')">
+                        <span class="pos-tab-dots"><i class="dot-m"></i><i class="dot-m2"></i></span>
+                        <span>H / H</span>
+                        <span class="pos-tab-count" data-count-for="hh"></span>
+                    </button>
+                    <button type="button" class="pos-tab-btn" data-group="ff" onclick="switchPositionsTab('ff')">
+                        <span class="pos-tab-dots"><i class="dot-f"></i><i class="dot-f2"></i></span>
+                        <span>F / F</span>
+                        <span class="pos-tab-count" data-count-for="ff"></span>
+                    </button>
+                </div>
                 <ul id="positions"></ul>
                 
                 <div class="form-navigation">

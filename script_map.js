@@ -101,55 +101,81 @@ const ICON_HEX_COLORS = {
 const DARK_MAP_THEMES = new Set(["Moderne (Sombre)", "Gris (Sombre)"]);
 
 const POSITIONS_CONFIG = [
-    { id: 'doggy-style', icon: 'icons_map/dog.png', short: 'Levrette', title: 'La levrette - Doggy style' },
-    { id: 'doggy-style-rev', icon: 'icons_map/dog-rev.png', short: 'Levrette ⇄', title: 'La levrette (couleurs inversées) - Doggy style (reversed)' },
-    { id: 'lazy-doggy-style', icon: 'icons_map/anal.png', short: 'Allongée', title: "L'union de l'éléphant (Levrette allongée) - The Lazy doggy style" },
-    { id: 'lazy-doggy-style-rev', icon: 'icons_map/anal-rev.png', short: 'Allongée ⇄', title: "L'union de l'éléphant (couleurs inversées) - The Lazy doggy style (reversed)" },
-    { id: 'standing-doggy-style', icon: 'icons_map/doggy.png', short: 'Debout', title: 'La vache (levrette debout) - The Standing doggy style' },
-    { id: 'standing-doggy-style-rev', icon: 'icons_map/doggy-rev.png', short: 'Debout ⇄', title: 'La vache debout (couleurs inversées) - The Standing doggy style (reversed)' },
-    { id: 'missionary', icon: 'icons_map/sex-2.png', short: 'Missionnaire', title: 'Missionnaire - Missionary' },
-    { id: 'missionary-rev', icon: 'icons_map/sex-2-rev.png', short: 'Missionnaire ⇄', title: 'Missionnaire (couleurs inversées) - Missionary (reversed)' },
-    { id: 'cowgirl', icon: 'icons_map/cowgirl.png', short: 'Andromaque', title: "L'andromaque - Cowgirl" },
-    { id: 'cowgirl-rev', icon: 'icons_map/cowgirl-rev.png', short: 'Andromaque ⇄', title: "L'andromaque (couleurs inversées) - Cowgirl (reversed)" },
-    { id: 'cunnilingus', icon: 'icons_map/licking.png', short: 'Cunnilingus', title: 'Le cunnilingus - The cunnilingus' },
-    { id: 'blowjob', icon: 'icons_map/oral-sex-2.png', short: 'Fellation', title: 'La fellation - The Blowjob' },
-    { id: 'lazy-blowjob', icon: 'icons_map/oral-sex.png', short: 'Fell. allongée', title: 'La fellation allongée - The lazy Blowjob' },
-    { id: 'upstanding-citizen', icon: 'icons_map/front.png', short: 'Debout face', title: "L'Homme debout - The Upstanding citizen" },
-    { id: 'upstanding-citizen-rev', icon: 'icons_map/front-rev.png', short: 'Debout face ⇄', title: 'Debout face à face (couleurs inversées) - Upstanding citizen (reversed)' },
-    { id: 'reversed-cowgirl', icon: 'icons_map/back.png', short: 'Inversée', title: "L'andromaque inversée - Reversed cowgirl" },
-    { id: 'reversed-cowgirl-rev', icon: 'icons_map/back-rev.png', short: 'Inversée ⇄', title: "L'andromaque inversée (couleurs inversées) - Reversed cowgirl (reversed)" },
-    { id: 'leapfrog', icon: 'icons_map/back (1).png', short: 'Grenouille', title: 'La grenouille à la nage - The Leapfrog' },
-    { id: 'leapfrog-rev', icon: 'icons_map/back-1-rev.png', short: 'Grenouille ⇄', title: 'La grenouille à la nage (couleurs inversées) - The Leapfrog (reversed)' },
-    { id: '69', icon: 'icons_map/man.png', short: '69', title: 'Le 69' },
-    { id: 'lotus', icon: 'icons_map/sex.png', short: 'Lotus', title: 'Le Lotus - The Lotus' },
-    { id: 'lotus-rev', icon: 'icons_map/sex-rev.png', short: 'Lotus ⇄', title: 'Le Lotus (couleurs inversées) - The Lotus (reversed)' },
-    { id: 'spooning', icon: 'icons_map/pos-spooning.png', short: 'Cuillère', title: 'La cuillère - Spooning' },
-    { id: 'spooning-rev', icon: 'icons_map/pos-spooning-rev.png', short: 'Cuillère ⇄', title: 'La cuillère (couleurs inversées) - Spooning (reversed)' },
-    { id: 'edge-of-bed', icon: 'icons_map/pos-edge.png', short: 'Bord du lit', title: 'Au bord du lit / Table - Edge of bed' },
-    { id: 'edge-of-bed-rev', icon: 'icons_map/pos-edge-rev.png', short: 'Bord du lit ⇄', title: 'Au bord du lit / Table (couleurs inversées) - Edge of bed (reversed)' },
-    { id: 'legs-on-shoulders', icon: 'icons_map/pos-legs-up.png', short: 'Jambes hautes', title: 'Jambes sur les épaules - Legs on shoulders' },
-    { id: 'legs-on-shoulders-rev', icon: 'icons_map/pos-legs-up-rev.png', short: 'Jambes hautes ⇄', title: 'Jambes sur les épaules (couleurs inversées) - Legs on shoulders (reversed)' },
-    { id: 'amazon', icon: 'icons_map/pos-amazon.png', short: 'Amazone', title: "L'amazone - Amazon" },
-    { id: 'amazon-rev', icon: 'icons_map/pos-amazon-rev.png', short: 'Amazone ⇄', title: "L'amazone (couleurs inversées) - Amazon (reversed)" },
-    { id: 'chair', icon: 'icons_map/pos-chair.png', short: 'Chaise', title: 'Sur une chaise / Fauteuil - Chair' },
-    { id: 'chair-rev', icon: 'icons_map/pos-chair-rev.png', short: 'Chaise ⇄', title: 'Sur une chaise / Fauteuil (couleurs inversées) - Chair (reversed)' },
-    { id: 'butterfly', icon: 'icons_map/pos-butterfly.png', short: 'Papillon', title: 'Le papillon - Butterfly' },
-    { id: 'butterfly-rev', icon: 'icons_map/pos-butterfly-rev.png', short: 'Papillon ⇄', title: 'Le papillon (couleurs inversées) - Butterfly (reversed)' },
-    { id: 'wheelbarrow', icon: 'icons_map/pos-wheelbarrow.png', short: 'Brouette', title: 'La brouette - Wheelbarrow' },
-    { id: 'wheelbarrow-rev', icon: 'icons_map/pos-wheelbarrow-rev.png', short: 'Brouette ⇄', title: 'La brouette (couleurs inversées) - Wheelbarrow (reversed)' },
-    { id: 'face-sitting', icon: 'icons_map/pos-facesitting.png', short: 'Facesitting', title: 'Facesitting - Chevauchement' },
-    { id: 'face-sitting-rev', icon: 'icons_map/pos-facesitting-rev.png', short: 'Facesitting ⇄', title: 'Facesitting - Chevauchement (couleurs inversées)' },
-    { id: 'standing-wall', icon: 'icons_map/pos-wall.png', short: 'Contre le mur', title: 'Debout contre le mur - Against the wall' },
-    { id: 'standing-wall-rev', icon: 'icons_map/pos-wall-rev.png', short: 'Contre le mur ⇄', title: 'Debout contre le mur (couleurs inversées) - Against the wall (reversed)' },
-    { id: 'scissor', icon: 'icons_map/pos-scissor.png', short: 'Ciseaux', title: 'Les ciseaux - Scissors' },
-    { id: 'bridge', icon: 'icons_map/pos-bridge.png', short: 'Le pont', title: "Le pont / L'arche - The Bridge" },
-    { id: 'bridge-rev', icon: 'icons_map/pos-bridge-rev.png', short: 'Le pont ⇄', title: "Le pont / L'arche (couleurs inversées) - The Bridge (reversed)" },
-    { id: 'pretzel', icon: 'icons_map/pos-pretzel.png', short: 'Bretzel', title: 'Le bretzel - The Pretzel' },
-    { id: 'pretzel-rev', icon: 'icons_map/pos-pretzel-rev.png', short: 'Bretzel ⇄', title: 'Le bretzel (couleurs inversées) - The Pretzel (reversed)' },
-    { id: 'others', icon: 'icons_map/autre.png', short: 'Autres', title: 'Autres...' }
+    // H / F
+    { id: 'doggy-style', baseId: 'doggy-style', group: 'hf', icon: 'icons_map/dog.png', short: 'Levrette', title: 'La levrette - Doggy style' },
+    { id: 'lazy-doggy-style', baseId: 'lazy-doggy-style', group: 'hf', icon: 'icons_map/anal.png', short: 'Allongée', title: "L'union de l'éléphant (Levrette allongée) - The Lazy doggy style" },
+    { id: 'standing-doggy-style', baseId: 'standing-doggy-style', group: 'hf', icon: 'icons_map/doggy.png', short: 'Debout', title: 'La vache (levrette debout) - The Standing doggy style' },
+    { id: 'missionary', baseId: 'missionary', group: 'hf', icon: 'icons_map/sex-2.png', short: 'Missionnaire', title: 'Missionnaire - Missionary' },
+    { id: 'cowgirl', baseId: 'cowgirl', group: 'hf', icon: 'icons_map/cowgirl.png', short: 'Andromaque', title: "L'andromaque - Cowgirl" },
+    { id: 'cunnilingus', baseId: 'cunnilingus', group: 'hf', icon: 'icons_map/licking.png', short: 'Cunnilingus', title: 'Le cunnilingus - The cunnilingus' },
+    { id: 'blowjob', baseId: 'blowjob', group: 'hf', icon: 'icons_map/oral-sex-2.png', short: 'Fellation', title: 'La fellation - The Blowjob' },
+    { id: 'lazy-blowjob', baseId: 'lazy-blowjob', group: 'hf', icon: 'icons_map/oral-sex.png', short: 'Fell. allongée', title: 'La fellation allongée - The lazy Blowjob' },
+    { id: 'upstanding-citizen', baseId: 'upstanding-citizen', group: 'hf', icon: 'icons_map/front.png', short: 'Debout face', title: "L'Homme debout - The Upstanding citizen" },
+    { id: 'reversed-cowgirl', baseId: 'reversed-cowgirl', group: 'hf', icon: 'icons_map/back.png', short: 'Inversée', title: "L'andromaque inversée - Reversed cowgirl" },
+    { id: 'leapfrog', baseId: 'leapfrog', group: 'hf', icon: 'icons_map/back (1).png', short: 'Grenouille', title: 'La grenouille à la nage - The Leapfrog' },
+    { id: '69', baseId: '69', group: 'hf', icon: 'icons_map/man.png', short: '69', title: 'Le 69' },
+    { id: 'lotus', baseId: 'lotus', group: 'hf', icon: 'icons_map/sex.png', short: 'Lotus', title: 'Le Lotus - The Lotus' },
+    { id: 'spooning', baseId: 'spooning', group: 'hf', icon: 'icons_map/pos-spooning.png', short: 'Cuillère', title: 'La cuillère - Spooning' },
+    { id: 'edge-of-bed', baseId: 'edge-of-bed', group: 'hf', icon: 'icons_map/pos-edge.png', short: 'Bord du lit', title: 'Au bord du lit / Table - Edge of bed' },
+    { id: 'legs-on-shoulders', baseId: 'legs-on-shoulders', group: 'hf', icon: 'icons_map/pos-legs-up.png', short: 'Jambes hautes', title: 'Jambes sur les épaules - Legs on shoulders' },
+    { id: 'amazon', baseId: 'amazon', group: 'hf', icon: 'icons_map/pos-amazon.png', short: 'Amazone', title: "L'amazone - Amazon" },
+    { id: 'chair', baseId: 'chair', group: 'hf', icon: 'icons_map/pos-chair.png', short: 'Chaise', title: 'Sur une chaise / Fauteuil - Chair' },
+    { id: 'butterfly', baseId: 'butterfly', group: 'hf', icon: 'icons_map/pos-butterfly.png', short: 'Papillon', title: 'Le papillon - Butterfly' },
+    { id: 'wheelbarrow', baseId: 'wheelbarrow', group: 'hf', icon: 'icons_map/pos-wheelbarrow.png', short: 'Brouette', title: 'La brouette - Wheelbarrow' },
+    { id: 'face-sitting', baseId: 'face-sitting', group: 'hf', icon: 'icons_map/pos-facesitting.png', short: 'Facesitting F/H', title: 'Facesitting (Femme sur Homme)' },
+    { id: 'face-sitting-rev', baseId: 'face-sitting', group: 'hf', icon: 'icons_map/pos-facesitting-rev.png', short: 'Facesitting H/F', title: 'Facesitting / Chevauchement (Homme sur Femme)' },
+    { id: 'standing-wall', baseId: 'standing-wall', group: 'hf', icon: 'icons_map/pos-wall.png', short: 'Contre le mur', title: 'Debout contre le mur - Against the wall' },
+    { id: 'bridge', baseId: 'bridge', group: 'hf', icon: 'icons_map/pos-bridge.png', short: 'Le pont', title: "Le pont / L'arche - The Bridge" },
+    { id: 'pretzel', baseId: 'pretzel', group: 'hf', icon: 'icons_map/pos-pretzel.png', short: 'Bretzel', title: 'Le bretzel - The Pretzel' },
+    // H / H
+    { id: 'hh-doggy-style', baseId: 'doggy-style', group: 'hh', icon: 'icons_map/hh-dog.png', short: 'Levrette', title: 'La levrette - Doggy style - (H/H)' },
+    { id: 'hh-lazy-doggy-style', baseId: 'lazy-doggy-style', group: 'hh', icon: 'icons_map/hh-anal.png', short: 'Allongée', title: "L'union de l'éléphant (Levrette allongée) - The Lazy doggy style - (H/H)" },
+    { id: 'hh-standing-doggy-style', baseId: 'standing-doggy-style', group: 'hh', icon: 'icons_map/hh-doggy.png', short: 'Debout', title: 'La vache (levrette debout) - The Standing doggy style - (H/H)' },
+    { id: 'hh-missionary', baseId: 'missionary', group: 'hh', icon: 'icons_map/hh-sex-2.png', short: 'Missionnaire', title: 'Missionnaire - Missionary - (H/H)' },
+    { id: 'hh-cowgirl', baseId: 'cowgirl', group: 'hh', icon: 'icons_map/hh-cowgirl.png', short: 'Cavalier', title: 'Cavalier - Cowboy - (H/H)' },
+    { id: 'hh-blowjob', baseId: 'blowjob', group: 'hh', icon: 'icons_map/hh-oral-sex-2.png', short: 'Fellation', title: 'La fellation - The Blowjob - (H/H)' },
+    { id: 'hh-lazy-blowjob', baseId: 'lazy-blowjob', group: 'hh', icon: 'icons_map/hh-oral-sex.png', short: 'Fell. allongée', title: 'La fellation allongée - The lazy Blowjob - (H/H)' },
+    { id: 'hh-upstanding-citizen', baseId: 'upstanding-citizen', group: 'hh', icon: 'icons_map/hh-front.png', short: 'Debout face', title: "Debout face à face - The Upstanding citizen - (H/H)" },
+    { id: 'hh-reversed-cowgirl', baseId: 'reversed-cowgirl', group: 'hh', icon: 'icons_map/hh-back.png', short: 'Cavalier inv.', title: 'Cavalier inversé - Reversed cowgirl - (H/H)' },
+    { id: 'hh-leapfrog', baseId: 'leapfrog', group: 'hh', icon: 'icons_map/hh-leapfrog.png', short: 'Grenouille', title: 'La grenouille à la nage - The Leapfrog - (H/H)' },
+    { id: 'hh-69', baseId: '69', group: 'hh', icon: 'icons_map/hh-69.png', short: '69', title: 'Le 69 - (H/H)' },
+    { id: 'hh-lotus', baseId: 'lotus', group: 'hh', icon: 'icons_map/hh-lotus.png', short: 'Lotus', title: 'Le Lotus - The Lotus - (H/H)' },
+    { id: 'hh-spooning', baseId: 'spooning', group: 'hh', icon: 'icons_map/hh-spooning.png', short: 'Cuillère', title: 'La cuillère - Spooning - (H/H)' },
+    { id: 'hh-edge-of-bed', baseId: 'edge-of-bed', group: 'hh', icon: 'icons_map/hh-edge.png', short: 'Bord du lit', title: 'Au bord du lit / Table - Edge of bed - (H/H)' },
+    { id: 'hh-legs-on-shoulders', baseId: 'legs-on-shoulders', group: 'hh', icon: 'icons_map/hh-legs-up.png', short: 'Jambes hautes', title: 'Jambes sur les épaules - Legs on shoulders - (H/H)' },
+    { id: 'hh-amazon', baseId: 'amazon', group: 'hh', icon: 'icons_map/hh-amazon.png', short: 'Amazone', title: "L'amazone - Amazon - (H/H)" },
+    { id: 'hh-chair', baseId: 'chair', group: 'hh', icon: 'icons_map/hh-chair.png', short: 'Chaise', title: 'Sur une chaise / Fauteuil - Chair - (H/H)' },
+    { id: 'hh-butterfly', baseId: 'butterfly', group: 'hh', icon: 'icons_map/hh-butterfly.png', short: 'Papillon', title: 'Le papillon - Butterfly - (H/H)' },
+    { id: 'hh-wheelbarrow', baseId: 'wheelbarrow', group: 'hh', icon: 'icons_map/hh-wheelbarrow.png', short: 'Brouette', title: 'La brouette - Wheelbarrow - (H/H)' },
+    { id: 'hh-face-sitting', baseId: 'face-sitting', group: 'hh', icon: 'icons_map/hh-facesitting.png', short: 'Facesitting', title: 'Facesitting - Chevauchement - (H/H)' },
+    { id: 'hh-standing-wall', baseId: 'standing-wall', group: 'hh', icon: 'icons_map/hh-wall.png', short: 'Contre le mur', title: 'Debout contre le mur - Against the wall - (H/H)' },
+    { id: 'hh-bridge', baseId: 'bridge', group: 'hh', icon: 'icons_map/hh-bridge.png', short: 'Le pont', title: "Le pont / L'arche - The Bridge - (H/H)" },
+    { id: 'hh-pretzel', baseId: 'pretzel', group: 'hh', icon: 'icons_map/hh-pretzel.png', short: 'Bretzel', title: 'Le bretzel - The Pretzel - (H/H)' },
+    // F / F
+    { id: 'ff-cunnilingus', baseId: 'cunnilingus', group: 'ff', icon: 'icons_map/ff-licking.png', short: 'Cunnilingus', title: 'Le cunnilingus - The cunnilingus - (F/F)' },
+    { id: 'ff-69', baseId: '69', group: 'ff', icon: 'icons_map/ff-69.png', short: '69', title: 'Le 69 - (F/F)' },
+    { id: 'scissor', baseId: 'scissor', group: 'ff', icon: 'icons_map/pos-scissor.png', short: 'Ciseaux', title: 'Les ciseaux (F/F) - Tribadism / Scissors' },
+    { id: 'ff-face-sitting', baseId: 'face-sitting', group: 'ff', icon: 'icons_map/ff-facesitting.png', short: 'Facesitting', title: 'Facesitting - Chevauchement - (F/F)' },
+    { id: 'ff-cowgirl', baseId: 'cowgirl', group: 'ff', icon: 'icons_map/ff-cowgirl.png', short: 'Andromaque', title: "L'andromaque - Cowgirl - (F/F)" },
+    { id: 'ff-reversed-cowgirl', baseId: 'reversed-cowgirl', group: 'ff', icon: 'icons_map/ff-back.png', short: 'Inversée', title: "L'andromaque inversée - Reversed cowgirl - (F/F)" },
+    { id: 'ff-missionary', baseId: 'missionary', group: 'ff', icon: 'icons_map/ff-sex-2.png', short: 'Missionnaire', title: 'Missionnaire - Missionary - (F/F)' },
+    { id: 'ff-doggy-style', baseId: 'doggy-style', group: 'ff', icon: 'icons_map/ff-dog.png', short: 'Levrette', title: 'La levrette - Doggy style - (F/F)' },
+    { id: 'ff-lazy-doggy-style', baseId: 'lazy-doggy-style', group: 'ff', icon: 'icons_map/ff-anal.png', short: 'Allongée', title: "L'union de l'éléphant (Levrette allongée) - The Lazy doggy style - (F/F)" },
+    { id: 'ff-spooning', baseId: 'spooning', group: 'ff', icon: 'icons_map/ff-spooning.png', short: 'Cuillère', title: 'La cuillère - Spooning - (F/F)' },
+    { id: 'ff-lotus', baseId: 'lotus', group: 'ff', icon: 'icons_map/ff-lotus.png', short: 'Lotus', title: 'Le Lotus - The Lotus - (F/F)' },
+    { id: 'ff-chair', baseId: 'chair', group: 'ff', icon: 'icons_map/ff-chair.png', short: 'Chaise', title: 'Sur une chaise / Fauteuil - Chair - (F/F)' },
+    { id: 'ff-edge-of-bed', baseId: 'edge-of-bed', group: 'ff', icon: 'icons_map/ff-edge.png', short: 'Bord du lit', title: 'Au bord du lit / Table - Edge of bed - (F/F)' },
+    { id: 'ff-legs-on-shoulders', baseId: 'legs-on-shoulders', group: 'ff', icon: 'icons_map/ff-legs-up.png', short: 'Jambes hautes', title: 'Jambes sur les épaules - Legs on shoulders - (F/F)' },
+    { id: 'ff-butterfly', baseId: 'butterfly', group: 'ff', icon: 'icons_map/ff-butterfly.png', short: 'Papillon', title: 'Le papillon - Butterfly - (F/F)' },
+    { id: 'ff-pretzel', baseId: 'pretzel', group: 'ff', icon: 'icons_map/ff-pretzel.png', short: 'Bretzel', title: 'Le bretzel - The Pretzel - (F/F)' },
+    { id: 'ff-bridge', baseId: 'bridge', group: 'ff', icon: 'icons_map/ff-bridge.png', short: 'Le pont', title: "Le pont / L'arche - The Bridge - (F/F)" },
+    { id: 'ff-standing-wall', baseId: 'standing-wall', group: 'ff', icon: 'icons_map/ff-wall.png', short: 'Contre le mur', title: 'Debout contre le mur - Against the wall - (F/F)' },
+    // Global
+    { id: 'others', baseId: 'others', group: 'all', icon: 'icons_map/autre.png', short: 'Autres', title: 'Autres...' }
 ];
 
 const POSITION_MAP = Object.fromEntries(POSITIONS_CONFIG.map(p => [p.id, p]));
+const TOTAL_BASE_POSITIONS = new Set(POSITIONS_CONFIG.filter(p => p.id !== 'others').map(p => p.baseId)).size;
 
 let allVisibleMarkers = {};
 let currentFriendIds = new Set();
@@ -166,6 +192,7 @@ let activeFilters = {
 let leaderboardSortBy = 'spots';
 let lieuManuallyEdited = false;
 let reverseGeoAbortController = null;
+let activePositionsTab = 'hf';
 
 function applyAdaptiveTheme(themeName) {
     if (DARK_MAP_THEMES.has(themeName)) {
@@ -715,6 +742,10 @@ function modifyMarker(key) {
         document.querySelectorAll("#positions input[type=checkbox]").forEach(checkbox => {
             checkbox.checked = positions.includes(checkbox.id);
         });
+        const firstTypedPosId = positions.find(id => POSITION_MAP[id] && POSITION_MAP[id].group !== 'all');
+        const initialGroup = firstTypedPosId ? POSITION_MAP[firstTypedPosId].group : 'hf';
+        switchPositionsTab(initialGroup);
+        updatePositionsTabCounts();
         const noteVal = String(markerData.note || 'none');
         const radio = document.querySelector(`input[name="rating"][value="${CSS.escape(noteVal)}"]`) || document.getElementById('rating-none');
         if (radio) radio.checked = true;
@@ -814,6 +845,8 @@ function onMapClick(e) {
     document.querySelectorAll("#positions input[type=checkbox]").forEach(cb => {
         cb.checked = false;
     });
+    switchPositionsTab('hf');
+    updatePositionsTabCounts();
     const defaultRating = document.getElementById('rating-none');
     if (defaultRating) defaultRating.checked = true;
     updateSelectedRatingLabel();
@@ -2330,7 +2363,7 @@ function renderPositionsPicker() {
     const ul = document.getElementById("positions");
     if (ul) {
         ul.innerHTML = POSITIONS_CONFIG.map(pos => `
-            <li>
+            <li data-group="${escapeHTML(pos.group)}">
                 <input type="checkbox" class="cb" id="${escapeHTML(pos.id)}" />
                 <label for="${escapeHTML(pos.id)}" title="${escapeHTML(pos.title)}">
                     <img src="${escapeHTML(pos.icon)}" alt="${escapeHTML(pos.short)}" />
@@ -2338,17 +2371,70 @@ function renderPositionsPicker() {
                 </label>
             </li>
         `).join('');
+
+        if (!ul.dataset.tabCountBound) {
+            ul.addEventListener('change', (e) => {
+                if (e.target && e.target.matches('input[type="checkbox"]')) {
+                    updatePositionsTabCounts();
+                }
+            });
+            ul.dataset.tabCountBound = 'true';
+        }
     }
+
+    switchPositionsTab(activePositionsTab);
+    updatePositionsTabCounts();
 
     const filterPosSelect = document.getElementById("filter-position");
     if (filterPosSelect) {
         const previousVal = filterPosSelect.value || 'all';
-        filterPosSelect.innerHTML = `<option value="all">🤸 Toutes les positions</option>` +
-            POSITIONS_CONFIG.map(pos => `<option value="${escapeHTML(pos.id)}">${escapeHTML(pos.short)}</option>`).join('');
+        const groups = [
+            { key: 'hf', label: 'H / F' },
+            { key: 'hh', label: 'H / H' },
+            { key: 'ff', label: 'F / F' }
+        ];
+        const optgroupsHtml = groups.map(g => {
+            const items = POSITIONS_CONFIG.filter(p => p.group === g.key);
+            return `<optgroup label="${g.label}">${items.map(pos => `<option value="${escapeHTML(pos.id)}">${escapeHTML(pos.short)}</option>`).join('')}</optgroup>`;
+        }).join('');
+        const otherPos = POSITIONS_CONFIG.find(p => p.group === 'all');
+        const otherHtml = otherPos ? `<option value="${escapeHTML(otherPos.id)}">${escapeHTML(otherPos.short)}</option>` : '';
+        filterPosSelect.innerHTML = `<option value="all">🤸 Toutes les positions</option>${optgroupsHtml}${otherHtml}`;
         if (Array.from(filterPosSelect.options).some(o => o.value === previousVal)) {
             filterPosSelect.value = previousVal;
         }
     }
+}
+
+function switchPositionsTab(group) {
+    activePositionsTab = ['hf', 'hh', 'ff'].includes(group) ? group : 'hf';
+    document.querySelectorAll('.pos-tab-btn').forEach(btn => {
+        const isActive = btn.dataset.group === activePositionsTab;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+    document.querySelectorAll('#positions > li').forEach(li => {
+        const liGroup = li.dataset.group;
+        const visible = liGroup === activePositionsTab || liGroup === 'all';
+        li.classList.toggle('hidden-by-tab', !visible);
+    });
+}
+
+function updatePositionsTabCounts() {
+    const counts = { hf: 0, hh: 0, ff: 0 };
+    document.querySelectorAll('#positions input[type="checkbox"]:checked').forEach(cb => {
+        const pos = POSITION_MAP[cb.id];
+        if (pos && Object.prototype.hasOwnProperty.call(counts, pos.group)) {
+            counts[pos.group] += 1;
+        }
+    });
+    ['hf', 'hh', 'ff'].forEach(group => {
+        const badge = document.querySelector(`.pos-tab-count[data-count-for="${group}"]`);
+        if (badge) {
+            badge.textContent = counts[group] > 0 ? String(counts[group]) : '';
+            badge.classList.toggle('visible', counts[group] > 0);
+        }
+    });
 }
 
 function normalizeAllowedFriends(raw) {
@@ -3053,7 +3139,7 @@ function computeUserStats(uid, entries) {
     const totalSpots = userEntries.length;
     let ratingSum = 0;
     let ratedCount = 0;
-    const distinctPositions = new Set();
+    const distinctBasePositions = new Set();
     const posCounts = {};
     let bestSpot = null;
     let bestNote = -1;
@@ -3077,8 +3163,11 @@ function computeUserStats(uid, entries) {
         }
         if (Array.isArray(m.positions)) {
             m.positions.forEach(pid => {
-                if (POSITION_MAP[pid]) {
-                    distinctPositions.add(pid);
+                const posInfo = POSITION_MAP[pid];
+                if (posInfo) {
+                    if (pid !== 'others') {
+                        distinctBasePositions.add(posInfo.baseId || pid);
+                    }
                     posCounts[pid] = (posCounts[pid] || 0) + 1;
                 }
             });
@@ -3092,7 +3181,7 @@ function computeUserStats(uid, entries) {
         ratedCount,
         avgRatingNum,
         avgRatingLabel: avgRatingNum !== null ? avgRatingNum.toFixed(1) : '—',
-        distinctPositionsCount: distinctPositions.size,
+        distinctPositionsCount: distinctBasePositions.size,
         posCounts,
         bestSpot,
         latestSpot
@@ -3118,7 +3207,7 @@ function renderMyStats() {
                 <div class="stat-kpi-label">Note moyenne</div>
             </div>
             <div class="stat-card">
-                <div class="stat-kpi-value">${stats.distinctPositionsCount}/${POSITIONS_CONFIG.length - 1}</div>
+                <div class="stat-kpi-value">${stats.distinctPositionsCount}/${TOTAL_BASE_POSITIONS}</div>
                 <div class="stat-kpi-label">Positions testées</div>
             </div>
             <div class="stat-card">

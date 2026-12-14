@@ -555,6 +555,70 @@ html, body {
     box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.15);
 }
 
+/* Onglets partenaires (H/F, H/H, F/F) */
+.positions-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 4px;
+    background: #f1f5f9;
+    border-radius: 12px;
+    margin: 8px 0 6px;
+}
+.pos-tab-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 6px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #64748b;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+}
+.pos-tab-btn.active {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+.pos-tab-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+.pos-tab-dots i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+}
+.pos-tab-dots .dot-m { background-color: #2B72E6; }
+.pos-tab-dots .dot-m2 { background-color: #0891B2; }
+.pos-tab-dots .dot-f { background-color: #E63E88; }
+.pos-tab-dots .dot-f2 { background-color: #A855F7; }
+.pos-tab-count {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #34A853;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+.pos-tab-count:empty {
+    display: none;
+}
+
 /* Checkboxes (Positions) strictement scopées sous #positions */
 #positions {
     list-style: none;
@@ -563,12 +627,15 @@ html, body {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
     gap: 8px;
-    max-height: 48vh;
+    max-height: 45vh;
     overflow-y: auto;
 }
 #positions li {
     display: block;
     margin: 0;
+}
+#positions li.hidden-by-tab {
+    display: none !important;
 }
 #positions input[type="checkbox"].cb {
     display: none;
@@ -2112,17 +2179,24 @@ body.dark-theme #positions input.cb:checked + label {
     border-color: #10b981;
 }
 
-body.dark-theme .stats-tabs {
+body.dark-theme .stats-tabs,
+body.dark-theme .positions-tabs {
     background: #1e293b;
 }
 
-body.dark-theme .stats-tab-btn {
+body.dark-theme .stats-tab-btn,
+body.dark-theme .pos-tab-btn {
     color: #94a3b8;
 }
 
-body.dark-theme .stats-tab-btn.active {
+body.dark-theme .stats-tab-btn.active,
+body.dark-theme .pos-tab-btn.active {
     background: #334155;
     color: #ffffff;
+}
+
+body.dark-theme .pos-tab-dots i {
+    border-color: rgba(255, 255, 255, 0.25);
 }
 
 body.dark-theme .lb-sort-btn {
