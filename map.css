@@ -558,11 +558,13 @@ html, body {
 /* Checkboxes (Positions) strictement scopées sous #positions */
 #positions {
     list-style: none;
-    padding: 0;
+    padding: 6px 4px;
     margin: 12px 0;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
     gap: 8px;
+    max-height: 48vh;
+    overflow-y: auto;
 }
 #positions li {
     display: block;
@@ -1949,11 +1951,16 @@ body.dark-theme #ui-container button .ui-svg-icon {
 /* Inversion uniquement des pictogrammes noirs monochromes */
 body.dark-theme #ui-container button img,
 body.dark-theme .popup-action-button img,
-body.dark-theme #positions label img,
-body.dark-theme .popup-images img,
-body.dark-theme .stat-pos-icon {
+body.dark-theme img[src*="autre.png"] {
     filter: invert(1) brightness(0.95);
     opacity: 0.9;
+}
+
+body.dark-theme #positions label img:not([src*="autre.png"]),
+body.dark-theme .popup-images img:not([src*="autre.png"]),
+body.dark-theme .stat-pos-icon:not([src*="autre.png"]) {
+    filter: brightness(1.16) saturate(1.06);
+    opacity: 1;
 }
 
 body.dark-theme #active-filter-banner {
